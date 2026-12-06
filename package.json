@@ -1,0 +1,17 @@
+{
+  "name": "neomap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NeoMap — Visual XML Prompt Studio (Rust + Tauri v2)",
+  "author": "DrHush47",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DrHush47/NeoMap.git"
+  },
+  "scripts": {
+    "dev": "npx @tauri-apps/cli@2 dev",
+    "build": "npx @tauri-apps/cli@2 build",
+    "build:bin": "cargo build --release --manifest-path src-tauri/Cargo.toml"
+  }
+}

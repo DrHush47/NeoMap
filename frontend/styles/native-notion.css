@@ -1,0 +1,1178 @@
+/* =====================================================================
+   NEOMAP — NATIVE DESKTOP & NOTION DESIGN SYSTEM
+   Crafted with Emil Kowalski's Design Engineering + Vercel Guidelines
+===================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Notion Warm Paper & Stone Palette (Light) */
+  --bg-app: #FFFFFF;
+  --bg-canvas: #FBFBFA;
+  --dot-color: rgba(55, 53, 47, 0.072);
+  --bg-header: #F7F7F5;
+  --bg-sidebar: #F7F7F5;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FFFFFF;
+  --bg-card-muted: #F7F7F5;
+  --bg-input: #F7F7F5;
+  --bg-input-focus: #FFFFFF;
+  --bg-dock: rgba(255, 255, 255, 0.94);
+  --bg-popover: #FFFFFF;
+  --bg-subtle: rgba(55, 53, 47, 0.055);
+  --bg-subtle-hover: rgba(55, 53, 47, 0.095);
+
+  --border-hairline: rgba(55, 53, 47, 0.09);
+  --border-strong: rgba(55, 53, 47, 0.16);
+  --border-card: rgba(55, 53, 47, 0.10);
+
+  --text-primary: #37352F;
+  --text-secondary: #5F5E5B;
+  --text-muted: #787774;
+  --text-faint: #9B9A97;
+
+  /* Calm Soft Architectural Pastel Accent (Light) */
+  --accent: #66788C;
+  --accent-hover: #56677A;
+  --accent-soft: rgba(102, 120, 140, 0.10);
+  --accent-ring: rgba(102, 120, 140, 0.24);
+  --primary-bg: #E2E8EF;
+  --primary-hover: #D5DEE8;
+  --primary-border: rgba(94, 112, 132, 0.24);
+  --primary-text: #2F3C4B;
+
+  --success: #5B7E6D;
+  --success-track: #6E9180;
+  --success-soft: rgba(91, 126, 109, 0.11);
+  --warn: #9B7D55;
+  --warn-soft: rgba(155, 125, 85, 0.12);
+  --danger: #A66066;
+  --danger-soft: rgba(166, 96, 102, 0.11);
+
+  /* Quiet Notion-grade elevation (shadows reserved for floating layers) */
+  --shadow-xs: 0 1px 1px rgba(15, 15, 15, 0.03);
+  --shadow-sm: 0 1px 3px rgba(15, 15, 15, 0.045), 0 0 0 1px rgba(15, 15, 15, 0.03);
+  --shadow-md: 0 6px 20px rgba(15, 15, 15, 0.08), 0 1px 4px rgba(15, 15, 15, 0.04);
+  --shadow-lg: 0 14px 36px rgba(15, 15, 15, 0.12), 0 2px 8px rgba(15, 15, 15, 0.05);
+
+  /* Notion Warm-Light Code Panel (soft pastel syntax colors) */
+  --code-bg: #F7F7F5;
+  --code-header: #F7F7F5;
+  --code-ribbon: #F3F3F0;
+  --code-border: rgba(55, 53, 47, 0.09);
+  --code-text: #37352F;
+  --code-gutter: #A5A4A0;
+  --code-bracket: #8B8A86;
+  --code-tag: #546C84;
+  --code-tag-close: #546C84;
+  --code-attr: #8A6F52;
+  --code-str: #537866;
+  --code-highlight: rgba(102, 120, 140, 0.085);
+  --code-highlight-bar: #7D90A5;
+  --code-hover: rgba(55, 53, 47, 0.04);
+
+  /* Calibrated Architectural Pastel Tag Accents (Light — low saturation, zero glare) */
+  --c-indigo: #5D6E87;  --c-indigo-bg: rgba(93, 110, 135, 0.09);  --c-indigo-line: #9AA8BB;
+  --c-violet: #7C6B8E;  --c-violet-bg: rgba(124, 107, 142, 0.09); --c-violet-line: #AFA0BE;
+  --c-sky: #56788C;     --c-sky-bg: rgba(86, 120, 140, 0.09);     --c-sky-line: #93AEBF;
+  --c-emerald: #577B69; --c-emerald-bg: rgba(87, 123, 105, 0.09); --c-emerald-line: #94B2A3;
+  --c-amber: #9C7D56;   --c-amber-bg: rgba(156, 125, 86, 0.10);   --c-amber-line: #C5AE90;
+  --c-rose: #9E676C;    --c-rose-bg: rgba(158, 103, 108, 0.09);   --c-rose-line: #C59A9E;
+  --c-teal: #547C79;    --c-teal-bg: rgba(84, 124, 121, 0.09);    --c-teal-line: #91B1AF;
+  --c-slate: #73726E;   --c-slate-bg: rgba(115, 114, 110, 0.09);  --c-slate-line: #A8A7A3;
+
+  /* Calm Semantic Arrow Accents (Light) */
+  --link-loop: #9E6870;
+  --link-next: #567B6A;
+  --link-ref: #57788C;
+
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+
+  /* Emil Kowalski custom easing curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Notion Matte Charcoal & Graphite Palette (Dark) */
+  --bg-app: #191919;
+  --bg-canvas: #191919;
+  --dot-color: rgba(255, 255, 255, 0.042);
+  --bg-header: #202020;
+  --bg-sidebar: #202020;
+  --bg-card: #202020;
+  --bg-card-hover: #252525;
+  --bg-card-muted: #1C1C1C;
+  --bg-input: #191919;
+  --bg-input-focus: #161616;
+  --bg-dock: rgba(32, 32, 32, 0.94);
+  --bg-popover: #252525;
+  --bg-subtle: rgba(255, 255, 255, 0.055);
+  --bg-subtle-hover: rgba(255, 255, 255, 0.095);
+
+  --border-hairline: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.135);
+  --border-card: rgba(255, 255, 255, 0.085);
+
+  --text-primary: rgba(255, 255, 255, 0.88);
+  --text-secondary: rgba(255, 255, 255, 0.62);
+  --text-muted: rgba(255, 255, 255, 0.44);
+  --text-faint: rgba(255, 255, 255, 0.28);
+
+  /* Calm Soft Architectural Pastel Accent (Dark) */
+  --accent: #95A7BC;
+  --accent-hover: #A9B9CC;
+  --accent-soft: rgba(149, 167, 188, 0.13);
+  --accent-ring: rgba(149, 167, 188, 0.25);
+  --primary-bg: rgba(154, 172, 194, 0.17);
+  --primary-hover: rgba(154, 172, 194, 0.25);
+  --primary-border: rgba(154, 172, 194, 0.26);
+  --primary-text: #DCE4EE;
+
+  --success: #86A896;
+  --success-track: #527060;
+  --success-soft: rgba(134, 168, 150, 0.13);
+  --warn: #C2AA85;
+  --warn-soft: rgba(194, 170, 133, 0.13);
+  --danger: #C28A90;
+  --danger-soft: rgba(194, 138, 144, 0.13);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.26);
+  --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.58), 0 2px 10px rgba(0, 0, 0, 0.32);
+
+  /* Notion Dark Code Panel (soft chalky pastel syntax) */
+  --code-bg: #1D1D1D;
+  --code-header: #202020;
+  --code-ribbon: #1E1E1E;
+  --code-border: rgba(255, 255, 255, 0.07);
+  --code-text: #E2E2DF;
+  --code-gutter: #636360;
+  --code-bracket: #7E7E79;
+  --code-tag: #98AFC4;
+  --code-tag-close: #98AFC4;
+  --code-attr: #C8B292;
+  --code-str: #92B4A2;
+  --code-highlight: rgba(149, 167, 188, 0.11);
+  --code-highlight-bar: #8B9DB4;
+  --code-hover: rgba(255, 255, 255, 0.04);
+
+  /* Calibrated Architectural Pastel Tag Accents (Dark — matte, zero neon glare) */
+  --c-indigo: #9AA9BE;  --c-indigo-bg: rgba(154, 169, 190, 0.11); --c-indigo-line: #6C7A8E;
+  --c-violet: #B1A0C2;  --c-violet-bg: rgba(177, 160, 194, 0.11); --c-violet-line: #817191;
+  --c-sky: #8FAEC0;     --c-sky-bg: rgba(143, 174, 192, 0.11);    --c-sky-line: #658294;
+  --c-emerald: #8EB09F; --c-emerald-bg: rgba(142, 176, 159, 0.11);--c-emerald-line: #648274;
+  --c-amber: #C5AD8C;   --c-amber-bg: rgba(197, 173, 140, 0.11);  --c-amber-line: #947F63;
+  --c-rose: #BF9297;    --c-rose-bg: rgba(191, 146, 151, 0.11);   --c-rose-line: #8F686D;
+  --c-teal: #8BAFAD;    --c-teal-bg: rgba(139, 175, 173, 0.11);   --c-teal-line: #618280;
+  --c-slate: #9A9995;   --c-slate-bg: rgba(154, 153, 149, 0.11);  --c-slate-line: #6F6E6A;
+
+  /* Calm Semantic Arrow Accents (Dark) */
+  --link-loop: #BD9197;
+  --link-next: #8CAD9D;
+  --link-ref: #8EAEC0;
+}
+
+/* =====================================================================
+   NATIVE DESKTOP BASELINE (Cursors, Selection, Focus, Scrollbars)
+===================================================================== */
+html, body {
+  font-size: 13.5px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+input, textarea, .xml-editor-textarea, .drawer-body {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Native desktop controls use standard arrow cursor (not web hand pointer) */
+.btn,
+.hud-btn,
+.opt-pill,
+.dock-btn,
+.dock-more-btn,
+.dropdown-item,
+.file-menu-row,
+.file-recent-remove,
+.autosave-toggle,
+.outline-item,
+.outline-toggle,
+.depth-btn,
+.drawer-tab,
+.sel-btn,
+.mini-btn,
+.chip-micro,
+.add-branch-btn,
+.collapse-btn,
+.hub-wrap-btn,
+.color-dot,
+.select-check,
+.link-type-btn,
+.link-chip,
+.link-ed-btn,
+.link-ed-close,
+.hud-restore-pill,
+.minimap-close,
+.win-btn,
+.zoom-readout {
+  cursor: default !important;
+}
+
+/* Accessible keyboard-only focus ring (Vercel Guidelines) */
+button:focus,
+[tabindex]:focus {
+  outline: none;
+}
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--accent-ring) !important;
+}
+
+/* Subtle window frame hairline when unmaximized */
+.app-shell {
+  background: var(--bg-app);
+  position: relative;
+}
+
+/* Slim Notion-style scrollbars */
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(55, 53, 47, 0.16);
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(55, 53, 47, 0.30);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+[data-theme="dark"] *::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+.outline-tree,
+.xml-code-scroll,
+.drawer-body,
+.dropdown-menu,
+.modal {
+  overscroll-behavior: contain;
+}
+
+/* =====================================================================
+   UNIFIED 40px FRAMELESS NOTION TITLEBAR & WINDOWS 11 CAPTION BUTTONS
+===================================================================== */
+.topbar {
+  height: 40px;
+  padding: 0 0 0 8px;
+  gap: 6px;
+  background: var(--bg-header);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--border-hairline);
+  transition: none; /* Instant Zen toggle (Emil rule: 0ms for keyboard actions) */
+}
+
+.topbar-left {
+  gap: 4px;
+  height: 100%;
+  flex: 1 1 auto;
+}
+
+.topbar-right {
+  gap: 3px;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.titlebar-drag-spacer {
+  flex: 1 1 24px;
+  min-width: 16px;
+  height: 100%;
+}
+
+.brand {
+  gap: 7px;
+  padding: 0 2px 0 4px;
+  border-right: none;
+}
+
+.brand-logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #37352F;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .brand-logo {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.90);
+}
+
+.brand-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.crumb-slash {
+  color: var(--text-faint);
+  font-size: 13px;
+  font-weight: 400;
+  padding: 0 1px;
+  user-select: none;
+}
+
+.titlebar-sep {
+  width: 1px;
+  height: 15px;
+  background: var(--border-hairline);
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+/* Flat Notion buttons */
+.btn {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  gap: 5px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: none;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease, transform 100ms var(--ease-out);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+
+.btn-icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.btn-primary {
+  background: var(--primary-bg);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+  box-shadow: none;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+  box-shadow: none;
+}
+
+.btn-success-flash {
+  background: var(--success-soft) !important;
+  border-color: rgba(134, 168, 150, 0.30) !important;
+  color: var(--success) !important;
+}
+
+.btn-panel-active {
+  background: var(--bg-subtle-hover) !important;
+  border-color: transparent !important;
+  color: var(--text-primary) !important;
+}
+
+.btn-panel-active:hover:not(:disabled) {
+  background: var(--bg-subtle-hover) !important;
+  color: var(--text-primary) !important;
+}
+
+/* Calm Notion File Breadcrumb & Autosave Switch */
+.file-bar {
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: 4px;
+  border-radius: 6px;
+}
+
+.file-pill {
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: transparent;
+  border-color: transparent;
+}
+
+.file-pill:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: transparent;
+}
+
+.autosave-toggle {
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  gap: 5px;
+}
+
+.autosave-toggle:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.io-track {
+  width: 28px;
+  height: 16px;
+  background: var(--border-strong);
+  box-shadow: none;
+}
+
+.io-thumb {
+  width: 12px;
+  height: 12px;
+  top: 2px;
+  left: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.autosave-toggle.on .io-track {
+  background: var(--success-track);
+}
+
+.autosave-toggle.on .io-thumb {
+  transform: translateX(12px);
+}
+
+.file-resume-btn {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 11.5px;
+}
+
+.badge-score {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+/* Native Windows 11 Caption Buttons */
+.window-controls {
+  display: inline-flex;
+  align-items: stretch;
+  height: 40px;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+html:not(.is-desktop) .window-controls {
+  display: none;
+}
+
+.win-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.win-btn:hover {
+  background: var(--bg-subtle-hover);
+  color: var(--text-primary);
+}
+
+.win-btn:active {
+  background: var(--border-hairline);
+}
+
+.win-btn-close:hover {
+  background: #B54D4D;
+  color: #FFFFFF;
+}
+
+.win-btn-close:active {
+  background: #9E4040;
+  color: #FFFFFF;
+}
+
+.win-btn .icon-restore {
+  display: none;
+}
+
+.win-btn.is-maximized .icon-max {
+  display: none;
+}
+
+.win-btn.is-maximized .icon-restore {
+  display: block;
+}
+
+/* =====================================================================
+   ORIGIN-AWARE POPOVERS & MENUS (Emil Kowalski Craft)
+===================================================================== */
+.dropdown-menu {
+  top: calc(100% + 5px);
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-popover);
+  box-shadow: var(--shadow-md);
+  padding: 5px;
+  transform-origin: top left;
+  transform: translateY(-4px) scale(0.96);
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.dropdown-menu.open {
+  transform: translateY(0) scale(1);
+}
+
+.dropdown-item,
+.file-menu-row {
+  border-radius: 6px;
+  padding: 6px 8px;
+  transition: background 100ms ease;
+}
+
+.file-menu-status {
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  padding: 8px 9px;
+}
+
+.hud-help-popover {
+  transform-origin: top left;
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+
+.dock-more-menu {
+  transform-origin: bottom center;
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+}
+
+.link-editor-popover {
+  transform-origin: top center;
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+}
+
+/* =====================================================================
+   NOTION SIDEBAR (OUTLINE) & QUIET SPLITTER
+===================================================================== */
+.outline-pane {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-hairline);
+  transition: none; /* Instant keyboard toggle (O) */
+}
+
+.outline-head {
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.outline-search {
+  border-radius: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  height: 28px;
+}
+
+.outline-search:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.outline-item {
+  border-radius: 6px;
+  font-size: 12.5px;
+  min-height: 28px;
+  transition: background 90ms ease;
+}
+
+.outline-item:hover {
+  background: var(--bg-subtle);
+}
+
+.outline-item.active {
+  background: var(--bg-subtle-hover);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.splitter {
+  width: 5px;
+  margin-left: -2px;
+  margin-right: -3px;
+  background: transparent;
+  border-left: none;
+  z-index: 28;
+}
+
+.splitter::after {
+  width: 2px;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  opacity: 0;
+  transition: opacity 140ms ease, background 140ms ease;
+}
+
+.splitter:hover::after,
+.splitter.dragging::after {
+  opacity: 1;
+  background: var(--accent);
+}
+
+/* =====================================================================
+   NOTION ARCHITECTURAL HUB & MIND-MAP CARDS
+===================================================================== */
+.hub-card {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--text-primary);
+  border-radius: 10px;
+  padding: 13px 14px 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme="dark"] .hub-card {
+  background: #242424;
+  border-color: rgba(255, 255, 255, 0.14);
+  border-top: 3px solid var(--accent);
+}
+
+.hub-card.drop-inside {
+  box-shadow: 0 0 0 3px var(--accent-ring), var(--shadow-md);
+  border-color: var(--accent);
+}
+
+.hub-kicker {
+  color: var(--text-muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.hub-tag-row {
+  background: var(--bg-input);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-bottom: 9px;
+}
+
+.hub-tag-row:focus-within {
+  border-color: var(--accent);
+  background: var(--bg-input-focus);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.hub-tag-row span {
+  color: var(--text-faint);
+}
+
+.hub-tag-input {
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.hub-meta {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+.hub-wrap-btn {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+
+.hub-wrap-btn:hover {
+  background: var(--bg-subtle-hover);
+  color: var(--text-primary);
+}
+
+.hub-wrap-btn.on {
+  background: var(--primary-bg);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+}
+
+.node-card {
+  border-radius: 9px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease, opacity 160ms ease;
+}
+
+.node-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 3px 10px rgba(15, 15, 15, 0.065), 0 0 0 1px rgba(15, 15, 15, 0.03);
+}
+
+[data-theme="dark"] .node-card:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+}
+
+.mm-node.selected .node-card,
+.mm-node:focus-within .node-card {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring), var(--shadow-sm);
+}
+
+.node-textarea {
+  border-radius: 6px;
+  background: var(--bg-input);
+  border: 1px solid transparent;
+  font-size: 12.8px;
+  line-height: 1.48;
+}
+
+.node-textarea:focus {
+  background: var(--bg-input-focus);
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+
+/* =====================================================================
+   CALM FLOATING CANVAS HUD, DOCK & MINIMAP
+===================================================================== */
+.mindmap-pane {
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+}
+
+.canvas-hud {
+  top: 12px;
+  left: 12px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-dock);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  gap: 2px;
+}
+
+.hud-btn {
+  height: 26px;
+  min-width: 26px;
+  border-radius: 6px;
+  font-size: 12px;
+  transition: background 100ms ease, color 100ms ease, transform 100ms var(--ease-out);
+}
+
+.hud-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.hud-btn.active:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hud-btn:active {
+  transform: scale(0.96);
+}
+
+.zoom-readout {
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+}
+
+.canvas-dock {
+  bottom: 14px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-dock);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dock-btn,
+.block-pill {
+  height: 27px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  box-shadow: none;
+  cursor: default !important;
+  transition: background 100ms ease, color 100ms ease, border-color 100ms ease, transform 100ms var(--ease-out);
+}
+
+.dock-btn:hover,
+.block-pill:hover {
+  transform: none;
+  background: var(--bg-subtle);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.dock-btn:active,
+.block-pill:active {
+  transform: scale(0.97);
+}
+
+.block-pill-custom {
+  background: var(--primary-bg) !important;
+  border: 1px solid var(--primary-border) !important;
+  color: var(--primary-text) !important;
+  font-weight: 600;
+}
+
+.block-pill-custom:hover {
+  background: var(--primary-hover) !important;
+  border-color: var(--primary-border) !important;
+  color: var(--primary-text) !important;
+}
+
+.pill-dot {
+  width: 7px;
+  height: 7px;
+}
+
+.minimap-box {
+  border-radius: 9px;
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sm);
+  background: var(--bg-dock);
+}
+
+.selection-bar {
+  background: #252525;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  box-shadow: var(--shadow-lg);
+}
+
+.sel-count-pill strong {
+  color: #B4C2D4;
+}
+
+.sel-btn-danger {
+  background: rgba(194, 138, 144, 0.22);
+  border-color: rgba(194, 138, 144, 0.30);
+  color: #E8C5C9;
+  box-shadow: none;
+}
+
+.sel-btn-danger:hover {
+  background: rgba(194, 138, 144, 0.32);
+  color: #F6E6E8;
+}
+
+.link-ed-btn.primary {
+  background: var(--primary-bg);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+}
+
+.link-ed-btn.primary:hover {
+  background: var(--primary-hover);
+}
+
+.select-check.checked,
+.mm-node.selected .select-check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+[data-theme="dark"] .select-check.checked,
+[data-theme="dark"] .mm-node.selected .select-check {
+  color: #191919;
+}
+
+.node-card.drop-inside::after {
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  border: 1px solid var(--primary-border);
+}
+
+.collapse-btn:hover {
+  color: var(--bg-card);
+}
+
+/* Zen Mode restore pill (always accessible even without decorations) */
+.hud-restore-pill {
+  top: 10px;
+  right: 12px;
+  border-radius: 7px;
+  height: 28px;
+  opacity: 0.65;
+  box-shadow: var(--shadow-sm);
+}
+
+.hud-restore-pill:hover {
+  opacity: 1;
+}
+
+/* =====================================================================
+   NOTION-HARMONIZED XML STUDIO PANEL (Light & Dark!)
+===================================================================== */
+.xml-pane {
+  background: var(--code-bg);
+  color: var(--code-text);
+  border-left: 1px solid var(--code-border);
+  transition: none; /* Instant keyboard toggle (D) */
+}
+
+.xml-header {
+  height: 40px;
+  padding: 0 12px;
+  background: var(--code-header);
+  border-bottom: 1px solid var(--code-border);
+}
+
+.xml-filename {
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.xml-sync-status {
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border-radius: 5px;
+  font-size: 11px;
+  padding: 2px 7px;
+}
+
+.xml-sync-status.editing {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.xml-sync-status.warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.btn-code {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+}
+
+.btn-code:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.btn-code-primary {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--primary-bg);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-text);
+  box-shadow: none;
+}
+
+.btn-code-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-border);
+  color: var(--primary-text);
+  box-shadow: none;
+}
+
+.xml-ribbon {
+  padding: 6px 12px;
+  background: var(--code-ribbon);
+  border-bottom: 1px solid var(--code-border);
+}
+
+.opt-pill {
+  height: 23px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.opt-pill:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.opt-pill.active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.xml-editor-textarea {
+  caret-color: var(--accent);
+}
+
+.xml-editor-textarea::selection {
+  background: var(--accent-ring);
+}
+
+.xml-editor-placeholder {
+  color: var(--text-faint);
+}
+
+.tok-cm {
+  color: var(--text-faint);
+}
+
+.xml-footer {
+  padding: 7px 12px;
+  background: var(--code-header);
+  border-top: 1px solid var(--code-border);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.cache-badge {
+  background: var(--success-soft);
+  color: var(--success);
+  border-radius: 5px;
+}
+
+/* =====================================================================
+   MODALS, DRAWER & SONNER-STYLE TOASTS
+===================================================================== */
+.drawer-backdrop,
+.modal-backdrop {
+  background: rgba(15, 15, 15, 0.32);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: opacity 180ms var(--ease-out);
+}
+
+.drawer {
+  background: var(--bg-popover);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  transition: transform 240ms var(--ease-drawer);
+}
+
+.modal {
+  background: var(--bg-popover);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  transform-origin: center;
+  transform: scale(0.96);
+  transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+.modal-backdrop.open .modal {
+  transform: scale(1);
+}
+
+.toast {
+  background: var(--bg-popover);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* =====================================================================
+   REDUCED MOTION SUPPORT (Emil + Vercel Accessibility Standard)
+===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

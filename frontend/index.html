@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeoMap — Визуальный XML-конструктор промптов</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <script>
+    try {
+      const raw = localStorage.getItem('neomap_xml_state_v1') || localStorage.getItem('promptmap_xml_state_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.options && parsed.options.theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      }
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="styles/fonts.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+  <link rel="stylesheet" href="styles/native-notion.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== UNIFIED NATIVE TITLEBAR ==================== -->
+    <header class="topbar" data-tauri-drag-region>
+      <div class="topbar-left" data-tauri-drag-region>
+        <button class="btn btn-ghost btn-icon" id="btn-outline" title="Показать / скрыть навигатор структуры (O)" aria-label="Дерево-навигатор" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+
+        <div class="brand" data-tauri-drag-region>
+          <div class="brand-logo" aria-hidden="true" data-tauri-drag-region>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/>
+              <path d="M7.5 12h4c2.2 0 2.2-6 5-6"/><path d="M7.5 12h4c2.2 0 2.2 6 5 6"/>
+            </svg>
+          </div>
+          <span class="brand-title" data-tauri-drag-region>NeoMap</span>
+        </div>
+
+        <span class="crumb-slash" aria-hidden="true" data-tauri-drag-region>/</span>
+
+        <div class="file-bar" id="file-bar">
+          <div class="dropdown-wrap" id="file-menu-wrap">
+            <button class="btn btn-ghost file-pill" id="btn-file-menu" type="button" title="Файл проекта: открыть, сохранить, переключиться между файлами">
+              <span class="file-dot" id="file-status-dot"></span>
+              <span class="file-name-label" id="file-name-label">Черновик</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="dropdown-menu file-menu" id="file-menu"></div>
+          </div>
+
+          <button class="autosave-toggle" id="btn-autosave" type="button" role="switch" aria-checked="false" title="Автосохранение изменений прямо в файл">
+            <span class="autosave-label">Авто</span>
+            <span class="io-track" aria-hidden="true">
+              <span class="io-thumb"></span>
+            </span>
+          </button>
+
+          <button class="btn file-resume-btn" id="btn-file-resume" type="button" style="display:none;" title="Разрешить конфликт или пересохранить файл">Возобновить</button>
+          <input type="file" id="open-file-input" accept=".json,.neomap,.xml,.txt,.md" hidden />
+        </div>
+
+        <span class="titlebar-sep" aria-hidden="true"></span>
+
+        <div class="dropdown-wrap">
+          <button class="btn btn-ghost" id="btn-templates" title="Готовые структуры промптов">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Шаблоны</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="dropdown-menu" id="templates-menu"></div>
+        </div>
+
+        <button class="btn btn-ghost" id="btn-import" title="Импортировать XML в карту">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Импорт</span>
+        </button>
+
+        <button class="btn btn-ghost" id="btn-clear" title="Очистить карту">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <span>Очистить</span>
+        </button>
+
+        <div class="titlebar-drag-spacer" data-tauri-drag-region></div>
+      </div>
+
+      <div class="topbar-right" data-tauri-drag-region>
+        <button class="btn btn-ghost btn-icon" id="btn-undo" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button class="btn btn-ghost btn-icon" id="btn-redo" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+        </button>
+
+        <span class="titlebar-sep" aria-hidden="true"></span>
+
+        <button class="btn btn-ghost" id="btn-checklist" title="Проверить промпт по чеклисту">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Чеклист</span>
+          <span class="badge-score" id="score-badge">0/7</span>
+        </button>
+
+        <button class="btn btn-ghost btn-icon" id="btn-sfx" title="Звуки интерфейса (SFX)" aria-label="Звуки интерфейса" aria-pressed="false">
+          <svg id="icon-sfx" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+        </button>
+
+        <button class="btn btn-ghost btn-icon" id="btn-theme" title="Переключить светлую / тёмную тему" aria-label="Переключить тему">
+          <svg id="icon-theme" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+
+        <button class="btn btn-ghost btn-icon btn-panel-active" id="btn-toggle-xml" title="Скрыть / показать панель XML (D)" aria-label="Панель XML" aria-pressed="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        </button>
+
+        <button class="btn btn-ghost btn-icon" id="btn-toggle-hud" title="Режим Zen — скрыть панели (F)" aria-label="Режим Zen" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+        </button>
+
+        <div class="window-controls" id="window-controls" aria-label="Управление окном">
+          <button class="win-btn" id="btn-win-min" type="button" title="Свернуть" aria-label="Свернуть окно">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.15"><line x1="0.5" y1="5" x2="9.5" y2="5"/></svg>
+          </button>
+          <button class="win-btn" id="btn-win-max" type="button" title="Развернуть" aria-label="Развернуть или восстановить окно">
+            <svg class="icon-max" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="1" y="1" width="8" height="8" rx="1"/></svg>
+            <svg class="icon-restore" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="1" y="2.5" width="6.5" height="6.5" rx="0.8"/><path d="M2.8 2.5V1.6c0-.35.25-.6.6-.6H8.4c.35 0 .6.25.6.6v5c0 .35-.25.6-.6.6h-.9"/></svg>
+          </button>
+          <button class="win-btn win-btn-close" id="btn-win-close" type="button" title="Закрыть" aria-label="Закрыть приложение">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><line x1="1.2" y1="1.2" x2="8.8" y2="8.8"/><line x1="8.8" y1="1.2" x2="1.2" y2="8.8"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== SPLIT WORKSPACE ==================== -->
+    <main class="workspace">
+      <!-- LEFT COLLAPSIBLE OUTLINE NAVIGATOR -->
+      <aside class="outline-pane" id="outline-pane" aria-label="Навигатор структуры">
+        <div class="outline-head">
+          <div class="outline-search-wrap">
+            <svg class="outline-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="outline-search" id="outline-search" type="text" placeholder="Поиск блока (Ctrl+K)..." autocomplete="off" />
+            <button class="outline-search-clear" id="outline-search-clear" type="button" title="Очистить поиск">×</button>
+          </div>
+          <div class="outline-depth-bar">
+            <span>Уровень:</span>
+            <div class="depth-pills">
+              <button class="depth-btn" data-fold-depth="1" type="button" title="Свернуть до 1-го уровня">1</button>
+              <button class="depth-btn" data-fold-depth="2" type="button" title="Свернуть до 2-го уровня">2</button>
+              <button class="depth-btn" data-fold-depth="3" type="button" title="Свернуть до 3-го уровня">3</button>
+              <button class="depth-btn" data-fold-depth="99" type="button" title="Развернуть все ветки">Все</button>
+            </div>
+          </div>
+        </div>
+        <div class="outline-tree" id="outline-tree"></div>
+      </aside>
+
+      <!-- CENTER: SMOOTH MIND-MAP CANVAS -->
+      <section class="mindmap-pane" id="mindmap-pane" aria-label="Холст Mind-карты">
+        <div class="mindmap-viewport" id="mindmap-viewport">
+          <svg class="mindmap-edges" id="mindmap-edges"></svg>
+          <div class="mindmap-nodes" id="mindmap-nodes"></div>
+          <svg class="mindmap-links" id="mindmap-links-svg">
+            <defs>
+              <marker id="link-arrow-loop" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+                <path class="link-marker-loop" d="M 1 1.6 L 9 5 L 1 8.4 L 3 5 Z"></path>
+              </marker>
+              <marker id="link-arrow-next" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+                <path class="link-marker-next" d="M 1 1.6 L 9 5 L 1 8.4 L 3 5 Z"></path>
+              </marker>
+              <marker id="link-arrow-ref" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+                <path class="link-marker-ref" d="M 1 1.6 L 9 5 L 1 8.4 L 3 5 Z"></path>
+              </marker>
+              <marker id="link-arrow-draft" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+                <path class="link-marker-draft" d="M 1 1.6 L 9 5 L 1 8.4 L 3 5 Z"></path>
+              </marker>
+            </defs>
+            <g id="mindmap-links-group"></g>
+            <path class="link-draft-path" id="link-draft-path" marker-end="url(#link-arrow-draft)"></path>
+          </svg>
+          <div class="mindmap-link-labels" id="mindmap-link-labels"></div>
+        </div>
+
+        <div class="marquee-box" id="marquee-box"></div>
+
+        <!-- Linking Mode Banner -->
+        <div class="link-mode-banner" id="link-mode-banner" aria-live="polite">
+          <span id="link-banner-text">Выберите блок-источник для связи</span>
+          <button class="link-banner-cancel" id="btn-cancel-link" type="button">Отмена (Esc)</button>
+        </div>
+
+        <!-- Floating Link Editor Popover -->
+        <div class="link-editor-popover" id="link-editor-popover" aria-label="Редактор связи">
+          <div class="link-ed-head">
+            <span class="link-ed-route" id="link-ed-route">&lt;from&gt; → &lt;to&gt;</span>
+            <button class="link-ed-close" id="link-ed-close" type="button" title="Закрыть">×</button>
+          </div>
+          <div class="link-type-seg">
+            <button class="link-type-btn" data-link-type="next" type="button" title="Направленный переход / ветвление (<next to=...>)">→ Переход</button>
+            <button class="link-type-btn" data-link-type="loop" type="button" title="Реверс / цикл возврата (<loop to=...>)">↺ Реверс</button>
+            <button class="link-type-btn" data-link-type="ref" type="button" title="Сверка / ссылка на данные (<ref to=...>)">⇢ Ссылка</button>
+          </div>
+          <input class="link-ed-input" id="link-ed-label" type="text" placeholder="Условие или подпись (напр. FAIL — 2-й прогон)" autocomplete="off" />
+          <div class="link-quick-chips">
+            <button class="link-chip" data-quick-label="PASS" type="button">PASS</button>
+            <button class="link-chip" data-quick-label="FAIL (повтор)" type="button">FAIL (повтор)</button>
+            <button class="link-chip" data-quick-label="Есть недочёты" type="button">Есть недочёты</button>
+            <button class="link-chip" data-quick-label="сверка" type="button">сверка</button>
+          </div>
+          <div class="link-ed-actions">
+            <div class="link-ed-actions-left">
+              <button class="link-ed-btn" id="link-ed-flip" type="button" title="Поменять направление стрелки местами">⇄ Развернуть</button>
+              <button class="link-ed-btn" id="link-ed-reset" type="button" style="display:none;" title="Сбросить ручной путь стрелки к автоматическому">↺ Авто</button>
+              <button class="link-ed-btn danger" id="link-ed-delete" type="button" title="Удалить стрелку">Удалить</button>
+            </div>
+            <button class="link-ed-btn primary" id="link-ed-done" type="button">Готово</button>
+          </div>
+        </div>
+
+        <!-- Top-Left Zoom, Tool & Layout HUD -->
+        <div class="canvas-hud">
+          <button class="hud-btn active" id="btn-tool-pan" title="Режим руки: перетаскивание холста (H / Р). Удерживайте Shift для рамки выделения">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+          </button>
+          <button class="hud-btn" id="btn-tool-select" title="Режим выделения рамкой (V / М): выделите несколько блоков для массового удаления">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M21 19a2 2 0 0 1-2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h1"/><path d="M14 3h1"/><path d="M14 21h1"/><path d="M3 9v1"/><path d="M21 9v1"/><path d="M3 14v1"/><path d="M21 14v1"/></svg>
+            <span>Выбор</span>
+          </button>
+          <button class="hud-btn" id="btn-tool-link" title="Создать стрелку, реверс или ссылку между блоками (E / У) — сразу сериализуется в XML <loop>/<next>/<ref>">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><polyline points="9 7 17 7 17 15"/><path d="M17 17a4 4 0 0 1-4 4H7"/></svg>
+            <span>Связь</span>
+          </button>
+          <div class="dock-sep"></div>
+          <button class="hud-btn" id="btn-zoom-out" title="Отдалить">−</button>
+          <span class="zoom-readout" id="zoom-readout" title="Сбросить масштаб до 100%">100%</span>
+          <button class="hud-btn" id="btn-zoom-in" title="Приблизить">+</button>
+          <div class="dock-sep"></div>
+          <button class="hud-btn" id="btn-fit" title="Вместить всю карту (Ctrl+0)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+            <span>Вместить</span>
+          </button>
+          <button class="hud-btn" id="btn-layout-mode" title="Переключить раскладку: Дерево (→) / Сбалансированная в обе стороны (↔) (L / Д)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5"/><path d="M14.5 12h6.5"/><path d="M9.5 12H3"/><path d="m18 9 3 3-3 3"/><path d="m6 9-3 3 3 3"/></svg>
+            <span id="layout-mode-label">↔</span>
+          </button>
+          <button class="hud-btn" id="btn-compact-mode" title="Компактный режим карточек для больших схем (C / С)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <button class="hud-btn" id="btn-minimap-toggle" title="Показать / скрыть миникарту (M / Ь)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="10" width="6" height="6" rx="1"/></svg>
+          </button>
+          <button class="hud-btn" id="btn-links-toggle" type="button" title="Скрыть добавочные стрелки на схеме (A / Ф)" aria-label="Показать или скрыть добавочные стрелки" aria-pressed="true">
+            <svg id="icon-links-toggle" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17C5 9.5 10.5 6 19 6"/><polyline points="15 3 19.5 6 15.5 10"/><path d="M19 15.5C17 18.5 12.5 20 7.5 19" stroke-dasharray="2.5 2.5"/></svg>
+          </button>
+          <button class="hud-btn" id="btn-optimize-order" title="Оптимизировать порядок блоков под Prompt Caching и Long Context (статика → начало, ввод → конец)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg>
+          </button>
+          <div class="dock-sep"></div>
+          <div class="hud-help-wrap">
+            <button class="hud-btn" id="btn-hud-help" title="Подсказки и горячие клавиши">?</button>
+            <div class="hud-help-popover" id="hud-help-popover">
+              <div style="font-weight:700; color:var(--text-primary); margin-bottom:6px;">Управление картой</div>
+              <div class="hud-help-row"><span>Панорамирование</span><kbd>Тянуть фон / Alt+колесо</kbd></div>
+              <div class="hud-help-row"><span>Выделить рамкой</span><kbd>V</kbd> / <kbd>Shift + тянуть</kbd></div>
+              <div class="hud-help-row"><span>Связь / Реверс (стрелка)</span><kbd>E</kbd> / <kbd>У</kbd></div>
+              <div class="hud-help-row"><span>Скрыть / показать стрелки</span><kbd>A</kbd> / <kbd>Ф</kbd></div>
+              <div class="hud-help-row"><span>Выбрать несколько</span><kbd>Ctrl + клик / ☑</kbd></div>
+              <div class="hud-help-row"><span>Выбрать все / Удалить</span><kbd>Ctrl+A</kbd> / <kbd>Del</kbd></div>
+              <div class="hud-help-row"><span>Вложенная ветка</span><kbd>Tab</kbd> / <kbd>Alt+Enter</kbd></div>
+              <div class="hud-help-row"><span>Соседний блок ниже</span><kbd>Ctrl+Enter</kbd></div>
+              <div class="hud-help-row"><span>Дерево-навигатор / Поиск</span><kbd>O</kbd> / <kbd>Ctrl+K</kbd></div>
+              <div class="hud-help-row"><span>Раскладка ↔ / Компакт</span><kbd>L</kbd> / <kbd>C</kbd></div>
+              <div class="hud-help-row"><span>Миникарта</span><kbd>M</kbd> / <kbd>Ь</kbd></div>
+              <div class="hud-help-row"><span>Скрыть / показать XML</span><kbd>D</kbd> / <kbd>В</kbd></div>
+              <div class="hud-help-row"><span>Убрать / вернуть весь HUD</span><kbd>F</kbd> / <kbd>А</kbd></div>
+              <div class="hud-help-row"><span>Открыть файл проекта</span><kbd>Ctrl+O</kbd></div>
+              <div class="hud-help-row"><span>Сохранить / Как...</span><kbd>Ctrl+S</kbd> / <kbd>+Shift</kbd></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Branch Focus Breadcrumbs -->
+        <div class="breadcrumb-bar" id="breadcrumb-bar" aria-label="Путь фокуса ветки"></div>
+
+        <!-- Zen Mode subtle HUD restore pill -->
+        <button class="hud-restore-pill" id="hud-restore-pill" type="button" title="Вернуть интерфейс (F / А)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          <span>Показать HUD (F)</span>
+        </button>
+
+        <!-- Interactive Minimap -->
+        <div class="minimap-box" id="minimap-box" title="Кликните или потяните, чтобы быстро переместиться по схеме">
+          <canvas class="minimap-canvas" id="minimap-canvas"></canvas>
+          <span class="minimap-label">Карта</span>
+          <button class="minimap-close" id="btn-minimap-close" type="button" title="Скрыть миникарту (M)">×</button>
+        </div>
+
+        <!-- Floating Multi-Selection Bulk Action Bar -->
+        <div class="selection-bar" id="selection-bar" aria-label="Действия с выделенными блоками">
+          <span class="sel-count-pill">Выбрано: <strong id="sel-count-num">0</strong></span>
+          <button class="sel-btn" id="sel-btn-all" type="button" title="Выделить все блоки (Ctrl+A)">Все</button>
+          <button class="sel-btn" id="sel-btn-toggle" type="button" title="Скрыть или показать выделенные блоки в XML">Скрыть/Показать</button>
+          <button class="sel-btn" id="sel-btn-dup" type="button" title="Дублировать выделенные блоки">Дублировать</button>
+          <span class="move-hint" id="move-hint" role="status"></span>
+          <button class="sel-btn" id="sel-btn-move" type="button">Перенести</button>
+          <button class="sel-btn sel-btn-danger" id="sel-btn-delete" type="button" title="Удалить все выделенные блоки (Delete)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            <span id="sel-delete-label">Удалить</span>
+          </button>
+          <button class="sel-btn" id="sel-btn-clear" type="button" title="Снять выделение (Esc)" style="padding:0 7px;">✕</button>
+        </div>
+
+        <!-- Bottom Floating Quick-Add Block Dock -->
+        <div class="canvas-dock" id="canvas-dock" aria-label="Панель быстрого добавления блоков"></div>
+      </section>
+
+      <!-- DRAGGABLE SPLITTER -->
+      <div class="splitter" id="splitter" title="Потяните, чтобы изменить ширину панелей"></div>
+
+      <!-- RIGHT: LIVE TWO-WAY XML EDITOR STUDIO -->
+      <aside class="xml-pane" id="xml-pane" aria-label="Двусторонний редактор XML">
+        <div class="xml-header">
+          <div class="xml-title-group">
+            <span class="live-dot" id="xml-live-dot" title="Двусторонняя синхронизация с картой"></span>
+            <span class="xml-filename" id="xml-filename">prompt.xml</span>
+            <span class="xml-sync-status" id="xml-sync-status">⇄ Редактор</span>
+          </div>
+          <div class="xml-actions">
+            <button class="btn btn-code" id="btn-copy" title="Копировать XML в буфер обмена (Ctrl+Shift+C)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Копировать</span>
+            </button>
+            <button class="btn btn-code-primary" id="btn-download" title="Сохранить чистую копию XML на диск">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Сохранить .xml</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="xml-ribbon">
+          <div class="xml-toggles">
+            <button class="opt-pill" id="opt-wrap-root" title="Обернуть все блоки в корневой тег (например, <prompt>...</prompt>)">
+              <span id="opt-wrap-root-label">&lt;prompt&gt;</span>
+            </button>
+            <button class="opt-pill" id="opt-indent" title="Размер отступа (2 или 4 пробела)">Отступ: 2</button>
+            <button class="opt-pill" id="opt-escape" title="Экранировать спецсимволы &lt;, &gt;, &amp; внутри текста (выкл = читабельнее для LLM)">Экранировать</button>
+            <button class="opt-pill active" id="opt-empty" title="Показывать пустые блоки в XML">Пустые</button>
+            <button class="opt-pill active" id="opt-wordwrap" title="Переносить длинные строки в редакторе">Перенос</button>
+          </div>
+          <button class="opt-pill" id="btn-format-xml" title="Выровнять отступы и пересобрать XML из mind-карты">✨ Выровнять</button>
+        </div>
+
+        <div class="xml-code-scroll wrap" id="xml-code-scroll">
+          <div class="xml-editor-stage" id="xml-editor-stage">
+            <div class="xml-highlight-layer" id="xml-highlight-layer" aria-hidden="true"></div>
+            <div class="xml-editor-placeholder" id="xml-editor-placeholder">Вставьте или введите XML здесь — mind-карта построится автоматически!&#10;&#10;&lt;system&gt;&#10;  Ты — опытный ассистент...&#10;&lt;/system&gt;</div>
+            <textarea class="xml-editor-textarea" id="xml-editor-textarea" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Текстовый редактор XML промпта"></textarea>
+          </div>
+        </div>
+
+        <div class="xml-footer">
+          <div class="xml-stats" id="xml-stats"></div>
+          <div id="xml-cache-wrap"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==================== CHECKLIST DRAWER (llm.md) ==================== -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="checklist-drawer" aria-label="Анализ промпта по llm.md">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-title">Анализ промпта · llm.md</div>
+        <div class="drawer-sub">Проверка структуры по практикам Anthropic, OpenAI и Google</div>
+      </div>
+      <button class="btn btn-ghost btn-icon" id="btn-close-drawer" title="Закрыть">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="drawer-tabs">
+      <button class="drawer-tab active" data-tab="checks">Чеклист промпта</button>
+      <button class="drawer-tab" data-tab="guide">Шпаргалка llm.md</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <!-- ==================== XML IMPORT MODAL ==================== -->
+  <div class="modal-backdrop" id="import-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <div class="drawer-title">Импорт XML в Mind-карту</div>
+          <div class="drawer-sub">Вставьте XML-промпт или выберите файл .xml — дерево построится автоматически</div>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="btn-close-import" title="Закрыть">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <textarea class="modal-textarea" id="import-textarea" placeholder="<system>&#10;  Ты — опытный архитектор ПО...&#10;</system>&#10;&#10;<instructions>&#10;  Проанализируй задачу и предложи решение.&#10;</instructions>"></textarea>
+        <input type="file" id="import-file-input" accept=".xml,.txt,.md" hidden />
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="btn-choose-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>Выбрать файл .xml</span>
+        </button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost" id="btn-cancel-import">Отмена</button>
+          <button class="btn btn-primary" id="btn-confirm-import">Построить карту</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FILE ACTION CONFIRM MODAL ==================== -->
+  <div class="modal-backdrop" id="file-confirm-modal">
+    <div class="modal" style="width: min(460px, 100%);">
+      <div class="modal-head">
+        <div>
+          <div class="drawer-title" id="file-confirm-title">Сохранить изменения?</div>
+          <div class="drawer-sub" id="file-confirm-sub">В текущем файле есть несохранённые правки</div>
+        </div>
+        <button class="btn btn-ghost btn-icon" id="btn-close-file-confirm" type="button" title="Закрыть">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="file-confirm-body" style="font-size:13px; color:var(--text-secondary); line-height:1.5;"></div>
+      <div class="modal-foot">
+        <div class="modal-confirm-actions">
+          <button class="btn btn-ghost" id="btn-file-confirm-secondary" type="button">Не сохранять</button>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" id="btn-file-confirm-cancel" type="button">Отмена</button>
+            <button class="btn btn-primary" id="btn-file-confirm-primary" type="button">Сохранить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="drag-ghost" id="drag-ghost"></div>
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <div class="desktop-drop-overlay" id="desktop-drop-overlay" aria-hidden="true">
+    <div class="desktop-drop-card">
+      <div class="desktop-drop-title">Отпустите файл, чтобы открыть в NeoMap</div>
+      <div class="desktop-drop-sub">Поддерживаются .neomap.json, .promptmap.json, .json, .xml, .md и .txt</div>
+    </div>
+  </div>
+  <script src="js/desktop-bridge.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

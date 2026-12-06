@@ -1,0 +1,18 @@
+# Local machine-specific Cargo config (keeps target/ outside OneDrive)
+.cargo/config.toml
+
+# Build artifacts
+target/
+src-tauri/target/
+src-tauri/gen/
+dist/
+release/
+node_modules/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
