@@ -1,12 +1,12 @@
 /* =====================================================================
-   NEOMAP — NATIVE DESKTOP & NOTION DESIGN SYSTEM
+   NEOMAP — NATIVE DESKTOP DESIGN SYSTEM
    Crafted with Emil Kowalski's Design Engineering + Vercel Guidelines
 ===================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* Notion Warm Paper & Stone Palette (Light) */
+  /* Warm Paper & Stone Palette (Light) */
   --bg-app: #FFFFFF;
   --bg-canvas: #FBFBFA;
   --dot-color: rgba(55, 53, 47, 0.072);
@@ -49,13 +49,13 @@
   --danger: #A66066;
   --danger-soft: rgba(166, 96, 102, 0.11);
 
-  /* Quiet Notion-grade elevation (shadows reserved for floating layers) */
+  /* Quiet native elevation (shadows reserved for floating layers) */
   --shadow-xs: 0 1px 1px rgba(15, 15, 15, 0.03);
   --shadow-sm: 0 1px 3px rgba(15, 15, 15, 0.045), 0 0 0 1px rgba(15, 15, 15, 0.03);
   --shadow-md: 0 6px 20px rgba(15, 15, 15, 0.08), 0 1px 4px rgba(15, 15, 15, 0.04);
   --shadow-lg: 0 14px 36px rgba(15, 15, 15, 0.12), 0 2px 8px rgba(15, 15, 15, 0.05);
 
-  /* Notion Warm-Light Code Panel (soft pastel syntax colors) */
+  /* Warm-Light Code Panel (soft pastel syntax colors) */
   --code-bg: #F7F7F5;
   --code-header: #F7F7F5;
   --code-ribbon: #F3F3F0;
@@ -99,7 +99,7 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Notion Matte Charcoal & Graphite Palette (Dark) */
+  /* Matte Charcoal & Graphite Palette (Dark) */
   --bg-app: #191919;
   --bg-canvas: #191919;
   --dot-color: rgba(255, 255, 255, 0.042);
@@ -147,7 +147,7 @@
   --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.26);
   --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.58), 0 2px 10px rgba(0, 0, 0, 0.32);
 
-  /* Notion Dark Code Panel (soft chalky pastel syntax) */
+  /* Dark Code Panel (soft chalky pastel syntax) */
   --code-bg: #1D1D1D;
   --code-header: #202020;
   --code-ribbon: #1E1E1E;
@@ -247,7 +247,7 @@ button:focus-visible,
   position: relative;
 }
 
-/* Slim Notion-style scrollbars */
+/* Slim native scrollbars */
 *::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -291,7 +291,7 @@ button:focus-visible,
 }
 
 /* =====================================================================
-   UNIFIED 40px FRAMELESS NOTION TITLEBAR & WINDOWS 11 CAPTION BUTTONS
+   UNIFIED 40px FRAMELESS TITLEBAR & WINDOWS 11 CAPTION BUTTONS
 ===================================================================== */
 .topbar {
   height: 40px;
@@ -365,7 +365,7 @@ button:focus-visible,
   flex-shrink: 0;
 }
 
-/* Flat Notion buttons */
+/* Flat native buttons */
 .btn {
   height: 28px;
   padding: 0 9px;
@@ -438,7 +438,7 @@ button:focus-visible,
   color: var(--text-primary) !important;
 }
 
-/* Calm Notion File Breadcrumb & Autosave Switch */
+/* Calm File Breadcrumb & Autosave Switch */
 .file-bar {
   background: transparent;
   border: none;
@@ -627,7 +627,7 @@ html:not(.is-desktop) .window-controls {
 }
 
 /* =====================================================================
-   NOTION SIDEBAR (OUTLINE) & QUIET SPLITTER
+   NATIVE SIDEBAR (OUTLINE) & QUIET SPLITTER
 ===================================================================== */
 .outline-pane {
   background: var(--bg-sidebar);
@@ -695,7 +695,7 @@ html:not(.is-desktop) .window-controls {
 }
 
 /* =====================================================================
-   NOTION ARCHITECTURAL HUB & MIND-MAP CARDS
+   ARCHITECTURAL HUB & MIND-MAP CARDS
 ===================================================================== */
 .hub-card {
   background: var(--bg-card);
@@ -989,7 +989,7 @@ html:not(.is-desktop) .window-controls {
 }
 
 /* =====================================================================
-   NOTION-HARMONIZED XML STUDIO PANEL (Light & Dark!)
+   HARMONIZED XML STUDIO PANEL (Light & Dark!)
 ===================================================================== */
 .xml-pane {
   background: var(--code-bg);

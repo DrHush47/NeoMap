@@ -1,6 +1,9 @@
 # Local machine-specific Cargo config (keeps target/ outside OneDrive)
 .cargo/config.toml
 
+# Sync script — only local, never sync to GitHub
+sync.sh
+
 # Build artifacts
 target/
 src-tauri/target/

@@ -52,7 +52,7 @@
 * **Семантические связи и циклы** — направленные переходы `<next>`, петли возврата `<loop>` и сверки `<ref>` с перетаскиваемыми кривыми Безье и редактором условий.
 * **Качество промпта и шаблоны** — встроенный чеклист, оценка токенов, индикатор **Prompt Caching** (≥ 1024 токенов), сортировка под кэширование и готовые структуры (**Anthropic XML**, **Few-Shot**, **Long Context RAG**, **ReAct**, **PCRF**, **COSTAR**, **RACE**, **RCTFC**, **Workflow с треками S/M/L**).
 * **Нативная работа с файлами (Rust)** — системные диалоги открытия/сохранения/экспорта `.xml`, мгновенное автосохранение без запросов разрешений, защита от конфликтов при внешних правках файла, история недавних файлов, пункт *«Показать в проводнике»*, drag-and-drop файлов прямо на окно и запуск из терминала (`NeoMap.exe prompt.xml`).
-* **Нативный дизайн в духе Notion** — единый безрамочный titlebar (`40px`), светлая и тёмная темы с выверенной спокойной пастельной палитрой и сохранение размера/позиции окна.
+* **Спокойный нативный интерфейс** — единый безрамочный titlebar (`40px`), светлая и тёмная темы с выверенной мягкой пастельной палитрой и сохранение размера/позиции окна.
 
 ---
 
@@ -79,7 +79,7 @@ NeoMap/
 ├── frontend/                  # Оффлайн UI без сборщиков (HTML / CSS / JS)
 │   ├── index.html             # Единый titlebar и разметка приложения
 │   ├── fonts/                 # Вшитые Inter и JetBrains Mono (Кириллица + Латиница)
-│   ├── styles/                # fonts.css, app.css, native-notion.css
+│   ├── styles/                # fonts.css, app.css, native-desktop.css
 │   └── js/                    # desktop-bridge.js (Tauri IPC), app.js
 ├── src-tauri/                 # Нативный бэкенд на Rust (Tauri v2)
 │   ├── src/lib.rs             # Файловый I/O, диалоги, CLI, метаданные, окно
@@ -107,7 +107,7 @@ npx @tauri-apps/cli@2 build
 
 ## About (English)
 
-**NeoMap** is a lightweight (~3.7 MB), 100% offline native desktop studio built with **Rust + Tauri v2** for visually designing structured XML prompts and agent workflows. Features an infinite zoomable mind-map canvas, real-time bidirectional XML editing, draggable semantic links (`<next>`, `<loop>`, `<ref>`), prompt engineering checklists & templates, native OS file I/O with instant autosave, and a calm Notion-inspired Light & Dark UI.
+**NeoMap** is a lightweight (~3.7 MB), 100% offline native desktop studio built with **Rust + Tauri v2** for visually designing structured XML prompts and agent workflows. Features an infinite zoomable mind-map canvas, real-time bidirectional XML editing, draggable semantic links (`<next>`, `<loop>`, `<ref>`), prompt engineering checklists & templates, native OS file I/O with instant autosave, and a calm native Light & Dark UI.
 
 ## Лицензия
 
