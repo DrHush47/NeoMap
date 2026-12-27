@@ -86,8 +86,13 @@
     }
 
     // Keep maximize/restore icon synced when snapped via Aero Snap or Win+Up
+    let maximizeCheckPending = false;
     window.addEventListener('resize', () => {
-      void syncMaxState();
+      if (maximizeCheckPending) return;
+      maximizeCheckPending = true;
+      requestAnimationFrame(async () => {
+        try { await syncMaxState(); } finally { maximizeCheckPending = false; }
+      });
     });
     void syncMaxState();
 

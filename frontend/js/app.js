@@ -318,6 +318,8 @@
       layoutMode: 'tree', // 'tree' | 'balanced'
       compact: false,
       outlineOpen: false,
+      outlineWidth: 248,
+      xmlWidth: null,
       minimap: 'auto',    // 'auto' | 'on' | 'off'
       showLinks: true,
       sfx: false,
@@ -338,10 +340,10 @@
     isEditingXml: false,
     hoveredId: null,
     dockTargetMode: 'root', // 'root' | 'all'
+    dockTargetSelection: new Set(), // selection at the last automatic target choice
     viewport: { x: 48, y: 40, scale: 1 },
     history: [],
-    historyIndex: -1,
-    drawerTab: 'checks'
+    historyIndex: -1
   };
 
   // Live DOM + Animation Tracking
@@ -435,10 +437,6 @@
   const btnFileConfirmCancel = $('#btn-file-confirm-cancel');
   const btnUndo = $('#btn-undo');
   const btnRedo = $('#btn-redo');
-  const scoreBadge = $('#score-badge');
-  const drawer = $('#checklist-drawer');
-  const drawerBackdrop = $('#drawer-backdrop');
-  const drawerBody = $('#drawer-body');
   const importModal = $('#import-modal');
   const importTextarea = $('#import-textarea');
   const importFileInput = $('#import-file-input');
@@ -701,6 +699,7 @@
   }
 
   function undo() {
+    if (!requireValidXmlDraft()) return;
     flushPendingHistory({ skipDiskSync: true });
     if (state.historyIndex <= 0) return;
     state.historyIndex--;
@@ -710,6 +709,7 @@
   }
 
   function redo() {
+    if (!requireValidXmlDraft()) return;
     flushPendingHistory({ skipDiskSync: true });
     if (state.historyIndex >= state.history.length - 1) return;
     state.historyIndex++;
@@ -1489,6 +1489,16 @@
     saveToStorage({ skipDiskSync: true });
   }
 
+  function requireValidXmlDraft() {
+    if (!xmlEditorDirty || syncPendingXmlIfNeeded()) return true;
+    applyHudVisibility(false);
+    applyXmlPanelVisibility(false, { save: false });
+    setXmlSyncStatus('warn', 'Незавершённый XML — карта сохранена');
+    showToast('Сначала завершите XML или восстановите последнюю корректную версию');
+    xmlEditorTextarea.focus();
+    return false;
+  }
+
   function syncPendingXmlIfNeeded() {
     if (!xmlEditorDirty) return true;
     if (xmlSyncTimer) { clearTimeout(xmlSyncTimer); xmlSyncTimer = null; }
@@ -1507,7 +1517,7 @@
     const snap = buildFileSnapshot();
     const snapHash = fastContentHash(snap);
     if (fileState.handle) {
-      fileState.dirty = fileState.missing || (snapHash !== fileState.lastSavedHash);
+      fileState.dirty = xmlEditorDirty || fileState.missing || (snapHash !== fileState.lastSavedHash);
       if (fileState.fileKind === 'xml') {
         const visualHash = fastContentHash(buildProjectSnapshot());
         if (snapHash !== fileState.lastObservedXmlHash) {
@@ -1533,9 +1543,9 @@
         scheduleDiskAutosave();
       }
     } else {
-      fileState.dirty = (fileState.lastSavedHash === null)
+      fileState.dirty = xmlEditorDirty || ((fileState.lastSavedHash === null)
         ? (state.root.children.length > 0 || state.links.length > 0)
-        : (snapHash !== fileState.lastSavedHash);
+        : (snapHash !== fileState.lastSavedHash));
       saveFileMeta();
       updateFileUi();
     }
@@ -3355,6 +3365,7 @@
     xmlLiveDot.className = 'live-dot' + (mode ? ' ' + mode : '');
     xmlSyncStatus.className = 'xml-sync-status' + (mode ? ' ' + mode : '');
     xmlSyncStatus.textContent = text;
+    $('#btn-revert-xml').hidden = mode !== 'warn';
   }
 
   function isNodeActiveForHighlight(nodeId) {
@@ -3415,7 +3426,7 @@
     currentXmlLines = generateXmlLines();
     currentXmlString = currentXmlLines.map(l => l.raw).join('\n');
 
-    if (!state.isEditingXml || forceEditorValue) {
+    if (!xmlEditorDirty && (!state.isEditingXml || forceEditorValue)) {
       if (xmlEditorTextarea.value !== currentXmlString) {
         xmlEditorTextarea.value = currentXmlString;
       }
@@ -3433,7 +3444,6 @@
       updateXmlFooterStats(raw, raw.length ? rawLines.length : 0);
     }
 
-    updateChecklistScore();
   }
 
   function syncXmlHighlight(scrollIntoView = false) {
@@ -3500,6 +3510,7 @@
 
     const tagInp = el.querySelector('#hub-tag-input');
     tagInp.addEventListener('input', () => {
+      if (!requireValidXmlDraft()) { tagInp.value = state.root.tag; return; }
       if (xmlSyncTimer) { clearTimeout(xmlSyncTimer); xmlSyncTimer = null; }
       state.isEditingXml = false;
       xmlEditorDirty = false;
@@ -3677,6 +3688,7 @@
     tagInput.addEventListener('input', () => {
       const node = getNode();
       if (!node) return;
+      if (!requireValidXmlDraft()) { tagInput.value = node.tag || ''; return; }
       cancelPendingXmlSync();
       node.tag = tagInput.value;
       const m = TAG_META[node.tag.trim().toLowerCase()];
@@ -3729,6 +3741,7 @@
     attrInput.addEventListener('input', () => {
       const node = getNode();
       if (!node) return;
+      if (!requireValidXmlDraft()) { attrInput.value = node.attrs || ''; return; }
       cancelPendingXmlSync();
       node.attrs = attrInput.value;
       renderXml({ forceEditorValue: true });
@@ -3751,6 +3764,7 @@
     textarea.addEventListener('input', () => {
       const node = getNode();
       if (!node) return;
+      if (!requireValidXmlDraft()) { textarea.value = node.text || ''; return; }
       cancelPendingXmlSync();
       node.text = textarea.value;
       autoSizeTextarea(textarea);
@@ -3840,6 +3854,7 @@
       } else if (act === 'move-down') {
         moveSibling(nodeId, +1);
       } else if (act === 'toggle-enabled') {
+        if (!requireValidXmlDraft()) return;
         cancelPendingXmlSync();
         node.enabled = !node.enabled;
         syncNodeCardMeta(node, el);
@@ -3999,6 +4014,7 @@
     // Ensure visible block nodes exist
     function ensureNode(node, parentId) {
       let el = nodeDomMap.get(node.id);
+      let resizeText = !el;
       if (!el) {
         el = createNodeElement(node);
         mindmapNodes.appendChild(el);
@@ -4037,13 +4053,13 @@
       const ta = el.querySelector('.node-textarea');
       if (document.activeElement !== ta && ta.value !== (node.text || '')) {
         ta.value = node.text || '';
+        resizeText = true;
       }
       const countEl = el.querySelector('.node-count');
       if (countEl) {
         const len = (node.text || '').length;
         countEl.textContent = len ? `${len} симв.` : '';
       }
-      autoSizeTextarea(ta);
       applyNodeColorVars(el, node.color);
       el.classList.toggle('selected', state.selectedId === node.id);
       el.classList.toggle('focus-root-card', isHoisted && node.id === activeRoot.id);
@@ -4051,7 +4067,11 @@
       el.classList.toggle('multi-selected', isMulti);
       const chk = el.querySelector('.select-check');
       if (chk) chk.classList.toggle('checked', isMulti);
+      const wasCompact = el.querySelector('.node-card').classList.contains('compact-branch');
       syncNodeCardMeta(node, el);
+      if (resizeText || wasCompact !== el.querySelector('.node-card').classList.contains('compact-branch')) {
+        autoSizeTextarea(ta);
+      }
 
       if (node === activeRoot || !node.collapsed) {
         for (const c of node.children) ensureNode(c, node.id);
@@ -4091,14 +4111,15 @@
   }
 
   function updateEdgesStyle() {
+    const nodes = new Map(flattenNodes().map(({ node }) => [node.id, node]));
     for (const [cid, pathEl] of edgeDomMap.entries()) {
-      const found = findNodeWithParent(cid);
-      if (!found) continue;
-      const c = COLORS.includes(found.node.color) ? found.node.color : 'slate';
+      const node = nodes.get(cid);
+      if (!node) continue;
+      const c = COLORS.includes(node.color) ? node.color : 'slate';
       pathEl.style.stroke = `var(--c-${c}-line)`;
       const isActive = isNodeActiveForHighlight(cid) || isNodeActiveForHighlight(pathEl.dataset.parentId);
       pathEl.classList.toggle('active', !!isActive);
-      pathEl.classList.toggle('muted', !found.node.enabled);
+      pathEl.classList.toggle('muted', !node.enabled);
     }
     updateLinksStyle();
   }
@@ -4143,6 +4164,7 @@
   }
 
   function resetLinkRoute(linkId) {
+    if (!requireValidXmlDraft()) return;
     const link = state.links.find(l => l.id === linkId);
     if (!link || !hasCustomLinkRoute(link)) return;
     delete link.fromAnchor;
@@ -4163,6 +4185,7 @@
   }
 
   function startLinkHandleDrag(e, linkId, handle, { clickOpensEditor = false } = {}) {
+    if (!requireValidXmlDraft()) return;
     if (e.button !== 0 || state.options.showLinks === false) return;
     e.stopPropagation();
     e.preventDefault();
@@ -4171,7 +4194,8 @@
     const mid = linkMidMap.get(linkId) || { x: 0, y: 0, x1: 0, y1: 0, x2: 0, y2: 0 };
 
     linkHandleDrag = {
-      linkId,
+      linkId, pointerId: e.pointerId,
+      oldRoute: Object.fromEntries(['fromAnchor', 'toAnchor', 'bendOffset'].map(k => [k, link[k] == null ? link[k] : { ...link[k] }])),
       handle,
       startClientX: e.clientX,
       startClientY: e.clientY,
@@ -4183,10 +4207,12 @@
     };
     window.addEventListener('pointermove', onLinkHandleDragMove);
     window.addEventListener('pointerup', onLinkHandleDragEnd);
+    window.addEventListener('pointercancel', cancelLinkHandleDrag);
+    window.addEventListener('blur', cancelLinkHandleDrag);
   }
 
   function onLinkHandleDragMove(e) {
-    if (!linkHandleDrag) return;
+    if (!linkHandleDrag || linkHandleDrag.pointerId !== e.pointerId) return;
     const dist = Math.hypot(e.clientX - linkHandleDrag.startClientX, e.clientY - linkHandleDrag.startClientY);
     if (!linkHandleDrag.moved) {
       if (dist < 4) return;
@@ -4242,9 +4268,13 @@
     renderMinimap();
   }
 
-  function onLinkHandleDragEnd() {
+  function cancelLinkHandleDrag() { onLinkHandleDragEnd(null, true); }
+  function onLinkHandleDragEnd(e, cancelled = false) {
+    if (e && linkHandleDrag && linkHandleDrag.pointerId !== e.pointerId) return;
     window.removeEventListener('pointermove', onLinkHandleDragMove);
     window.removeEventListener('pointerup', onLinkHandleDragEnd);
+    window.removeEventListener('pointercancel', cancelLinkHandleDrag);
+    window.removeEventListener('blur', cancelLinkHandleDrag);
     if (!linkHandleDrag) return;
 
     const info = linkHandleDrag;
@@ -4260,6 +4290,21 @@
     if (pill) pill.classList.remove('dragging-handle');
     document.querySelectorAll('.mm-node.anchor-editing').forEach(n => n.classList.remove('anchor-editing'));
 
+    if (cancelled) {
+      const current = state.links.find(l => l.id === info.linkId);
+      if (current && info.moved) {
+        for (const [k, v] of Object.entries(info.oldRoute)) {
+          if (v === undefined) delete current[k];
+          else current[k] = v;
+        }
+        updateLinkPaths();
+        updateLinksStyle();
+        renderMinimap();
+        saveToStorage();
+      }
+      if (info.wasEditorOpen && state.selectedLinkId === info.linkId) openLinkEditor(info.linkId);
+      return;
+    }
     if (!info.moved) {
       if (info.clickOpensEditor) {
         openLinkEditor(info.linkId);
@@ -4618,10 +4663,8 @@
       g.style.display = '';
       pill.style.display = '';
 
-      const fEl = nodeDomMap.get(link.fromId);
-      const tEl = nodeDomMap.get(link.toId);
-      const fromRect = { x: fSt.currX, y: fSt.currY, w: (fEl && fEl.offsetWidth) || fSt.w, h: (fEl && fEl.offsetHeight) || fSt.h };
-      const toRect = { x: tSt.currX, y: tSt.currY, w: (tEl && tEl.offsetWidth) || tSt.w, h: (tEl && tEl.offsetHeight) || tSt.h };
+      const fromRect = { x: fSt.currX, y: fSt.currY, w: fSt.w, h: fSt.h };
+      const toRect = { x: tSt.currX, y: tSt.currY, w: tSt.w, h: tSt.h };
       const fromSide = nodeSideMap.get(link.fromId) || 'right';
       const toSide = nodeSideMap.get(link.toId) || 'right';
 
@@ -4746,6 +4789,7 @@
   }
 
   function completeLinkToNode(fromId, toId) {
+    if (!requireValidXmlDraft()) return;
     const fromFound = findNodeWithParent(fromId);
     const toFound = findNodeWithParent(toId);
     if (!fromFound || !toFound) {
@@ -4842,6 +4886,7 @@
   }
 
   function updateSelectedLink(patch, { commitHistory = true } = {}) {
+    if (!requireValidXmlDraft()) return;
     const link = state.links.find(l => l.id === state.selectedLinkId);
     if (!link) return;
     Object.assign(link, patch);
@@ -4857,6 +4902,7 @@
   }
 
   function flipSelectedLink() {
+    if (!requireValidXmlDraft()) return;
     const link = state.links.find(l => l.id === state.selectedLinkId);
     if (!link) return;
     const nextTo = findNodeWithParent(link.fromId)?.node;
@@ -4877,6 +4923,7 @@
   }
 
   function deleteSelectedLink() {
+    if (!requireValidXmlDraft()) return;
     if (!state.selectedLinkId) return;
     const idx = state.links.findIndex(l => l.id === state.selectedLinkId);
     if (idx === -1) return;
@@ -5082,12 +5129,8 @@
       const p = nodeAnimState.get(pId);
       const c = nodeAnimState.get(cid);
       if (!p || !c) continue;
-      const pEl = nodeDomMap.get(pId);
-      const cEl = nodeDomMap.get(cid);
-      const pw = (pEl && pEl.offsetWidth) || p.w;
-      const ph = (pEl && pEl.offsetHeight) || p.h;
-      const cw = (cEl && cEl.offsetWidth) || c.w;
-      const ch = (cEl && cEl.offsetHeight) || c.h;
+      const { w: pw, h: ph } = p;
+      const { w: cw, h: ch } = c;
       const dir = edgeDirMap.get(cid) || 'right';
 
       if (dir === 'down') {
@@ -5193,8 +5236,10 @@
     if (!isFinite(minX)) return;
 
     const padX = state.hudHidden ? 24 : 42;
-    const padTop = state.hudHidden ? 28 : (state.focusRootId ? 96 : 58);
-    const padBottom = state.hudHidden ? 28 : 74;
+    const hudHeight = $('.canvas-hud').offsetHeight;
+    const dockHeight = canvasDock.offsetHeight;
+    const padTop = state.hudHidden ? 28 : Math.max(58, hudHeight + 30) + (state.focusRootId ? 38 : 0);
+    const padBottom = state.hudHidden ? 28 : Math.max(74, dockHeight + 36);
     const availW = Math.max(200, rect.width - padX * 2);
     const availH = Math.max(200, rect.height - padTop - padBottom);
     const treeW = Math.max(1, maxX - minX);
@@ -5251,7 +5296,8 @@
 
   window.addEventListener('keydown', (e) => {
     if (fileConfirmModal.classList.contains('open') || importModal.classList.contains('open')) return;
-    if (e.code === 'Space' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+    if (e.code === 'Space' && !e.ctrlKey && !e.altKey && !e.metaKey && !document.activeElement?.closest('input, textarea, select, button, [contenteditable="true"], [role="treeitem"], [role="separator"]')) {
+      e.preventDefault();
       spacePressed = true;
       mindmapPane.classList.add('panning');
     }
@@ -5262,6 +5308,24 @@
       if (!panState) mindmapPane.classList.remove('panning');
     }
   });
+
+  function beginCanvasPan(e, forced = false) {
+    if (panState || marqueeState) return;
+    panState = {
+      pointerId: e.pointerId, forced,
+      startX: e.clientX, startY: e.clientY,
+      origX: state.viewport.x, origY: state.viewport.y, moved: false
+    };
+    mindmapPane.classList.add('panning');
+    mindmapPane.setPointerCapture(e.pointerId);
+  }
+  mindmapPane.addEventListener('pointerdown', (e) => {
+    if (!(e.button === 1 || (e.button === 0 && spacePressed))) return;
+    if (e.target.closest('.canvas-dock, .canvas-hud, .selection-bar, .minimap-box, .breadcrumb-bar, .hud-restore-pill, .link-editor-popover, .link-mode-banner')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    beginCanvasPan(e, true);
+  }, true);
 
   mindmapPane.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.button !== 1) return;
@@ -5281,6 +5345,7 @@
       const startLocalY = e.clientY - paneRect.top;
       const additive = e.shiftKey || e.ctrlKey || e.metaKey;
       marqueeState = {
+        pointerId: e.pointerId,
         startClientX: e.clientX,
         startClientY: e.clientY,
         startLocalX,
@@ -5299,22 +5364,14 @@
       return;
     }
 
-    panState = {
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: state.viewport.x,
-      origY: state.viewport.y,
-      moved: false
-    };
-    mindmapPane.classList.add('panning');
-    mindmapPane.setPointerCapture(e.pointerId);
+    beginCanvasPan(e);
   });
 
   mindmapPane.addEventListener('pointermove', (e) => {
     if (state.linkingFromId) {
       updateDraftLinkPath(e.clientX, e.clientY);
     }
-    if (marqueeState) {
+    if (marqueeState && marqueeState.pointerId === e.pointerId) {
       const curLocalX = e.clientX - marqueeState.paneRect.left;
       const curLocalY = e.clientY - marqueeState.paneRect.top;
       const left = Math.min(marqueeState.startLocalX, curLocalX);
@@ -5351,7 +5408,7 @@
       return;
     }
 
-    if (!panState) return;
+    if (!panState || panState.pointerId !== e.pointerId) return;
     const dx = e.clientX - panState.startX;
     const dy = e.clientY - panState.startY;
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) panState.moved = true;
@@ -5361,7 +5418,7 @@
   });
 
   mindmapPane.addEventListener('pointerup', (e) => {
-    if (marqueeState) {
+    if (marqueeState && marqueeState.pointerId === e.pointerId) {
       const wasClick = !marqueeState.moved;
       marqueeState = null;
       marqueeBox.style.display = 'none';
@@ -5370,33 +5427,48 @@
       return;
     }
 
-    if (!panState) return;
-    const wasClick = !panState.moved;
+    if (!panState || panState.pointerId !== e.pointerId) return;
+    const wasClick = !panState.moved && !panState.forced;
     panState = null;
     if (!spacePressed) mindmapPane.classList.remove('panning');
     try { mindmapPane.releasePointerCapture(e.pointerId); } catch (_) {}
     if (wasClick && !state.pickingMoveTarget) clearSelection();
   });
 
-  // Smooth wheel zoom + Alt+Wheel vertical scroll + Shift+Wheel horizontal scroll
+  function cancelCanvasGesture() {
+    const id = panState?.pointerId ?? marqueeState?.pointerId;
+    panState = null;
+    marqueeState = null;
+    spacePressed = false;
+    marqueeBox.style.display = 'none';
+    mindmapPane.classList.remove('panning');
+    if (id !== undefined && mindmapPane.hasPointerCapture(id)) {
+      try { mindmapPane.releasePointerCapture(id); } catch (_) {}
+    }
+  }
+  mindmapPane.addEventListener('pointercancel', cancelCanvasGesture);
+  mindmapPane.addEventListener('lostpointercapture', () => {
+    if (panState || marqueeState) cancelCanvasGesture();
+  });
+  window.addEventListener('blur', cancelCanvasGesture);
+
+  // Wheel zoom at the cursor; preserve scrolling inside controls and long card text.
   mindmapPane.addEventListener('wheel', (e) => {
+    if (e.target.closest('.canvas-dock, .canvas-hud, .selection-bar, .minimap-box, .breadcrumb-bar, .link-editor-popover, .link-mode-banner')) return;
     const ta = e.target.closest('textarea');
-    if (ta && ta.scrollHeight > ta.clientHeight + 2 && !e.ctrlKey && !e.altKey) {
-      return; // allow normal textarea scroll
-    }
+    if (ta && ta.scrollHeight > ta.clientHeight + 2 && !e.ctrlKey && !e.altKey && !e.shiftKey) return;
+    if (e.deltaY === 0 && e.deltaX === 0) return;
     e.preventDefault();
-    if (e.altKey && !e.ctrlKey) {
-      state.viewport.y -= e.deltaY * 0.9;
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? Math.max(100, mindmapPane.clientHeight) : 1;
+    const dx = e.deltaX * unit, dy = e.deltaY * unit;
+    if (!e.ctrlKey && (e.altKey || e.shiftKey || (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 0))) {
+      if (e.shiftKey) state.viewport.x -= (dx || dy);
+      else if (e.altKey) state.viewport.y -= dy;
+      else { state.viewport.x -= dx; state.viewport.y -= dy; }
       applyViewport(false);
       return;
     }
-    if (e.shiftKey && !e.ctrlKey) {
-      state.viewport.x -= e.deltaY * 0.9;
-      applyViewport(false);
-      return;
-    }
-    const delta = -e.deltaY;
-    const factor = Math.exp(delta * 0.0014);
+    const factor = Math.exp(Math.max(-500, Math.min(500, -dy)) * 0.0014);
     zoomAt(factor, e.clientX, e.clientY);
   }, { passive: false });
 
@@ -5406,8 +5478,9 @@
   let dragState = null;
 
   function startNodeDrag(e, node) {
+    if (!requireValidXmlDraft()) return;
     dragState = {
-      node,
+      node, pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       active: false,
@@ -5416,6 +5489,8 @@
     };
     window.addEventListener('pointermove', onNodeDragMove);
     window.addEventListener('pointerup', onNodeDragEnd);
+    window.addEventListener('pointercancel', cancelNodeDrag);
+    window.addEventListener('blur', cancelNodeDrag);
   }
 
   function clearDropIndicators() {
@@ -5425,7 +5500,7 @@
   }
 
   function onNodeDragMove(e) {
-    if (!dragState) return;
+    if (!dragState || dragState.pointerId !== e.pointerId) return;
     const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
     if (!dragState.active) {
       if (dist < 6) return;
@@ -5473,9 +5548,13 @@
     }
   }
 
-  function onNodeDragEnd() {
+  function cancelNodeDrag() { onNodeDragEnd(null, true); }
+  function onNodeDragEnd(e, cancelled = false) {
+    if (e && dragState && dragState.pointerId !== e.pointerId) return;
     window.removeEventListener('pointermove', onNodeDragMove);
     window.removeEventListener('pointerup', onNodeDragEnd);
+    window.removeEventListener('pointercancel', cancelNodeDrag);
+    window.removeEventListener('blur', cancelNodeDrag);
     if (!dragState) return;
 
     const { node, active, targetId, mode } = dragState;
@@ -5485,10 +5564,11 @@
     const srcEl = nodeDomMap.get(node.id);
     if (srcEl) srcEl.classList.remove('dragging');
 
-    if (!active || !targetId || !mode) return;
+    if (cancelled || !active || !targetId || !mode) return;
 
     const srcInfo = findNodeWithParent(node.id);
-    if (!srcInfo || !srcInfo.parent) return;
+    const targetInfo = findNodeWithParent(targetId);
+    if (!srcInfo || !srcInfo.parent || !targetInfo || isDescendant(node.id, targetId) || (mode !== 'inside' && !targetInfo.parent)) return;
 
     // Remove from old parent
     srcInfo.parent.children.splice(srcInfo.index, 1);
@@ -5497,13 +5577,13 @@
       const dstInfo = findNodeWithParent(targetId);
       if (dstInfo) {
         dstInfo.node.collapsed = false;
-        dstInfo.node.children.push(node);
+        dstInfo.node.children.push(srcInfo.node);
       }
     } else {
       const dstInfo = findNodeWithParent(targetId);
       if (dstInfo && dstInfo.parent) {
         const insertIdx = mode === 'before' ? dstInfo.index : dstInfo.index + 1;
-        dstInfo.parent.children.splice(insertIdx, 0, node);
+        dstInfo.parent.children.splice(insertIdx, 0, srcInfo.node);
       }
     }
 
@@ -5560,7 +5640,7 @@
     updateEdgesStyle();
     updateDockTarget();
     syncXmlHighlight(scrollXml);
-    renderOutline();
+    syncOutlineSelection();
     renderMinimap();
   }
 
@@ -5661,6 +5741,7 @@
   }
 
   function moveSelectedNodes(targetId) {
+    if (!requireValidXmlDraft()) return;
     const { sources, targets } = getSelectedMovePlan();
     const target = targets.get(targetId);
     if (!target) {
@@ -5689,6 +5770,7 @@
   }
 
   function deleteSelectedNodes() {
+    if (!requireValidXmlDraft()) return;
     const topIds = getTopSelectedIds();
     if (!topIds.length) return;
     const totalRemoved = topIds.reduce((sum, id) => {
@@ -5715,6 +5797,7 @@
   }
 
   function toggleSelectedEnabled() {
+    if (!requireValidXmlDraft()) return;
     const ids = Array.from(state.selectedIds).filter(id => id !== 'root');
     if (!ids.length) return;
     const nodes = ids.map(id => findNodeWithParent(id)?.node).filter(Boolean);
@@ -5728,6 +5811,7 @@
   }
 
   function duplicateSelectedNodes() {
+    if (!requireValidXmlDraft()) return;
     const topIds = getTopSelectedIds();
     if (!topIds.length) return;
     state.isEditingXml = false;
@@ -5769,6 +5853,7 @@
   }
 
   function addDockBlocks(parentId, createBlock, focusField) {
+    if (!requireValidXmlDraft()) return;
     const intoSelection = parentId === null && state.dockTargetMode === 'all';
     const parents = intoSelection
       ? flattenNodes().filter(({ node }) => state.selectedIds.has(node.id)).map(({ node }) => node)
@@ -5822,6 +5907,7 @@
   }
 
   function addSmartChild(parentId) {
+    if (!requireValidXmlDraft()) return;
     const found = findNodeWithParent(parentId);
     if (!found) return;
     const parent = found.node;
@@ -5867,6 +5953,7 @@
   }
 
   function addSiblingBlock(nodeId) {
+    if (!requireValidXmlDraft()) return;
     const found = findNodeWithParent(nodeId);
     if (!found || !found.parent) return;
     const nextColor = COLORS[(found.index + 1) % COLORS.length];
@@ -5883,6 +5970,7 @@
   }
 
   function moveSibling(nodeId, delta) {
+    if (!requireValidXmlDraft()) return;
     const found = findNodeWithParent(nodeId);
     if (!found || !found.parent) return;
     const arr = found.parent.children;
@@ -5908,6 +5996,7 @@
   }
 
   function duplicateNode(nodeId) {
+    if (!requireValidXmlDraft()) return;
     const found = findNodeWithParent(nodeId);
     if (!found || !found.parent) return;
     const copy = cloneSubtree(found.node);
@@ -5921,6 +6010,7 @@
   }
 
   function deleteNode(nodeId) {
+    if (!requireValidXmlDraft()) return;
     const found = findNodeWithParent(nodeId);
     if (!found || !found.parent) return;
     found.parent.children.splice(found.index, 1);
@@ -5964,6 +6054,7 @@
 
   // Order optimization based on llm.md §2.1.4 (Long Context) & §5.1 (Prompt Caching)
   function optimizeBlockOrder() {
+    if (!requireValidXmlDraft()) return;
     const rank = (tag) => {
       const t = (tag || '').toLowerCase();
       if (['system', 'role', 'persona'].includes(t)) return 10;
@@ -6017,9 +6108,9 @@
     sep.className = 'dock-sep';
     canvasDock.appendChild(sep);
 
-    DOCK_PRESETS.forEach(p => {
+    DOCK_PRESETS.forEach((p, index) => {
       const btn = document.createElement('button');
-      btn.className = 'block-pill';
+      btn.className = 'block-pill dock-primary-preset' + (index < 2 ? ' dock-primary-first' : '');
       btn.type = 'button';
       btn.title = p.title;
       btn.style.setProperty('--pill-color', `var(--c-${p.color})`);
@@ -6035,14 +6126,15 @@
     moreBtn.className = 'block-pill';
     moreBtn.type = 'button';
     moreBtn.title = 'Дополнительные XML-блоки (input, output, documents, guardrails, thinking...)';
-    moreBtn.innerHTML = `<span>Ещё</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m18 15-6-6-6 6"/></svg>`;
+    moreBtn.innerHTML = `<span class="dock-wide-label">Ещё</span><span class="dock-compact-label">Блоки</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m18 15-6-6-6 6"/></svg>`;
     const moreMenu = document.createElement('div');
     moreMenu.className = 'dock-more-menu';
     moreMenu.id = 'dock-more-menu';
 
-    DOCK_EXTRA_PRESETS.forEach(p => {
+    [...DOCK_PRESETS, ...DOCK_EXTRA_PRESETS].forEach((p, index) => {
       const item = document.createElement('button');
-      item.className = 'dock-more-item';
+      const main = index < DOCK_PRESETS.length;
+      item.className = 'dock-more-item' + (main ? ' dock-primary-menu-item' : '') + (main && index < 2 ? ' dock-primary-first' : '');
       item.type = 'button';
       item.title = p.title;
       item.innerHTML = `
@@ -6085,15 +6177,25 @@
   }
 
   function updateDockTarget() {
-    const pill = $('#dock-target-pill');
-    if (!pill) return;
     const count = getDockSelectionCount();
+    const previous = state.dockTargetSelection;
+    // Follow actual selection changes; preserve a deliberate manual override
+    // through layout updates, editor focus and unrelated UI rebuilds.
+    if (count !== previous.size || [...state.selectedIds].some(id => id !== 'root' && !previous.has(id))) {
+      state.dockTargetSelection = new Set([...state.selectedIds].filter(id => id !== 'root'));
+      state.dockTargetMode = count ? 'all' : 'root';
+    }
     if (!count) state.dockTargetMode = 'root';
 
+    const pill = $('#dock-target-pill');
+    if (!pill) return;
     pill.title = count
-      ? 'Переключить место добавления: в корень или во все выделенные блоки'
-      : 'Выделите один или несколько блоков, чтобы добавлять внутрь них';
-    pill.textContent = state.dockTargetMode === 'all' ? `Во все выделенные (${count})` : 'В корень';
+      ? 'Переключить место добавления: в корень или в выделенные блоки'
+      : 'Выделите блок, чтобы автоматически добавлять внутрь него';
+    pill.textContent = state.dockTargetMode === 'all'
+      ? (count === 1 ? 'В выделенное' : `Во все выделенные (${count})`)
+      : 'В корень';
+    pill.setAttribute('aria-pressed', String(state.dockTargetMode === 'all'));
   }
 
   function renderTemplatesMenu() {
@@ -6121,6 +6223,7 @@
           <div class="dropdown-item-desc">${escapeHtml(t.desc)}</div>
         `;
         btn.addEventListener('click', () => {
+          if (!requireValidXmlDraft()) return;
           flushPendingHistory({ skipDiskSync: true });
           const built = t.build();
           if (Array.isArray(built)) {
@@ -6148,208 +6251,6 @@
         });
         templatesMenu.appendChild(btn);
       });
-    }
-  }
-
-  /* =====================================================================
-     llm.md CHECKLIST & QUALITY INSPECTOR
-  ===================================================================== */
-  function evaluateChecklist() {
-    const all = flattenNodes().map(x => x.node).filter(n => n.enabled);
-    const byTags = (list) => all.filter(n => list.includes((n.tag || '').toLowerCase()));
-    const hasFilled = (list) => byTags(list).some(n => n.text.trim().length > 0 || n.children.length > 0);
-
-    const hasRole = hasFilled(['system', 'role', 'persona']);
-    const hasContext = hasFilled(['context', 'background', 'documents', 'document']);
-    const hasTask = hasFilled(['instructions', 'task', 'request', 'objective', 'action']);
-    const constraintsNodes = byTags(['constraints', 'rules']);
-    const hasConstraints = constraintsNodes.some(n => n.text.trim().length > 0 || n.children.length > 0);
-    const hasFormat = hasFilled(['format', 'output_format', 'response', 'expectation', 'schema']);
-    const exampleCount = byTags(['example']).length;
-    const hasExamples = hasFilled(['examples', 'example']);
-    const hasGuard = hasFilled(['guardrails', 'security']) || all.some(n => /игнорируй.*инструкц|prompt injection|недоверенн/i.test(n.text));
-
-    // Positive vs negative instructions check (llm.md §7.1)
-    const negLines = [];
-    constraintsNodes.forEach(n => {
-      (n.text || '').split('\n').forEach(line => {
-        if (/^\s*[-*•]?\s*(не |никогда не |запрещено )/i.test(line)) negLines.push(line.trim());
-      });
-    });
-
-    // Order check: is input placed before instructions/documents? (llm.md §2.1.4 & §5.1)
-    const topTags = state.root.children.filter(c => c.enabled).map(c => c.tag.toLowerCase());
-    const inputIdx = topTags.findIndex(t => ['input', 'code_to_review', 'query'].includes(t));
-    const badOrder = inputIdx !== -1 && inputIdx < topTags.length - 1;
-
-    const items = [
-      {
-        id: 'role',
-        status: hasRole ? 'ok' : 'miss',
-        title: '1. Роль / Персона (<system>)',
-        desc: hasRole
-          ? 'Задана роль модели — это стабилизирует тон и уровень экспертизы.'
-          : 'Задайте роль («Ты — ...»), чтобы модель понимала контекст и стандарты качества (llm.md §1.3, §2.1.3).',
-        addPreset: hasRole ? null : DOCK_PRESETS[0]
-      },
-      {
-        id: 'task',
-        status: hasTask ? 'ok' : 'miss',
-        title: '2. Конкретная задача (<instructions>)',
-        desc: hasTask
-          ? 'Чёткая инструкция присутствует.'
-          : 'Добавьте явное действие: что именно модель должна проанализировать, написать или сравнить.',
-        addPreset: hasTask ? null : DOCK_PRESETS[2]
-      },
-      {
-        id: 'context',
-        status: hasContext ? 'ok' : 'miss',
-        title: '3. Контекст или документы (<context>)',
-        desc: hasContext
-          ? 'Контекст задан — модель не будет додумывать ситуацию.'
-          : 'Золотое правило Anthropic: опишите контекст так, чтобы новый коллега сразу понял задачу (llm.md §1.2).',
-        addPreset: hasContext ? null : DOCK_PRESETS[1]
-      },
-      {
-        id: 'constraints',
-        status: !hasConstraints ? 'miss' : (negLines.length >= 2 ? 'warn' : 'ok'),
-        title: '4. Ограничения и позитивный стиль (<constraints>)',
-        desc: !hasConstraints
-          ? 'Укажите границы ответа: объём, стиль, критерии качества.'
-          : negLines.length >= 2
-            ? `Найдено ${negLines.length} негативных формулировок («Не ...»). По llm.md §7.1 позитивные инструкции («Используй X» вместо «Не используй Y») работают точнее.`
-            : 'Ограничения заданы ясно и без избыточных запретов.',
-        addPreset: hasConstraints ? null : DOCK_PRESETS[3]
-      },
-      {
-        id: 'format',
-        status: hasFormat ? 'ok' : 'miss',
-        title: '5. Формат вывода (<format>)',
-        desc: hasFormat
-          ? 'Структура ответа задана явно.'
-          : 'Укажите формат (Markdown-заголовки, JSON, таблица, список) — это резко повышает предсказуемость.',
-        addPreset: hasFormat ? null : DOCK_PRESETS[4]
-      },
-      {
-        id: 'examples',
-        status: !hasExamples ? 'miss' : (exampleCount > 6 ? 'warn' : 'ok'),
-        title: '6. Few-Shot примеры (<examples>)',
-        desc: !hasExamples
-          ? '2–5 пар Input → Output — самый надёжный инструмент контроля формата и стиля (llm.md §4.1).'
-          : exampleCount > 6
-            ? `Добавлено ${exampleCount} примеров. Помните про «Few-shot Dilemma» (llm.md §4.1.3): обычно 3–5 разнообразных примеров оптимальны.`
-            : `Примеры добавлены (${Math.max(1, exampleCount)} шт.).`,
-        addPreset: hasExamples ? null : DOCK_PRESETS[5]
-      },
-      {
-        id: 'security_order',
-        status: (hasGuard && !badOrder) ? 'ok' : 'warn',
-        title: '7. Порядок для Caching и защита (<guardrails>)',
-        desc: badOrder
-          ? 'Входные данные стоят раньше конца промпта. По llm.md §5.1 статика должна быть в начале, а динамический <input> — в конце.'
-          : hasGuard
-            ? 'Порядок оптимален и предусмотрена защита от Prompt Injection.'
-            : 'Порядок хорош. Для продакшен-промптов с внешними данными добавьте <guardrails> (defensive priming, llm.md §6.4).',
-        addPreset: (!badOrder && !hasGuard) ? DOCK_EXTRA_PRESETS.find(p => p.tag === 'guardrails') : null,
-        optimizeOrder: badOrder
-      }
-    ];
-
-    const score = items.filter(i => i.status === 'ok').length;
-    return { items, score, total: items.length };
-  }
-
-  function updateChecklistScore() {
-    const { score, total } = evaluateChecklist();
-    scoreBadge.textContent = `${score}/${total}`;
-    scoreBadge.className = 'badge-score' + (score >= 6 ? ' high' : score >= 4 ? ' mid' : '');
-    if (drawer.classList.contains('open')) renderDrawerContent();
-  }
-
-  function renderDrawerContent() {
-    if (state.drawerTab === 'checks') {
-      const { items } = evaluateChecklist();
-      drawerBody.innerHTML = '';
-      items.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'check-card';
-        const iconSvg = item.status === 'ok'
-          ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
-          : item.status === 'warn'
-            ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 9v4"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg>'
-            : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="7"/></svg>';
-
-        card.innerHTML = `
-          <div class="check-icon ${item.status}">${iconSvg}</div>
-          <div class="check-content">
-            <div class="check-title">${escapeHtml(item.title)}</div>
-            <div class="check-desc">${escapeHtml(item.desc)}</div>
-            ${item.addPreset || item.optimizeOrder ? '<div class="check-action"></div>' : ''}
-          </div>
-        `;
-
-        if (item.addPreset) {
-          const b = document.createElement('button');
-          b.className = 'btn';
-          b.style.height = '28px';
-          b.textContent = `+ Добавить <${item.addPreset.tag}>`;
-          b.addEventListener('click', () => {
-            addPresetBlock(item.addPreset, 'root');
-            renderDrawerContent();
-          });
-          card.querySelector('.check-action').appendChild(b);
-        } else if (item.optimizeOrder) {
-          const b = document.createElement('button');
-          b.className = 'btn btn-primary';
-          b.style.height = '28px';
-          b.textContent = 'Оптимизировать порядок';
-          b.addEventListener('click', () => {
-            optimizeBlockOrder();
-            renderDrawerContent();
-          });
-          card.querySelector('.check-action').appendChild(b);
-        }
-        drawerBody.appendChild(card);
-      });
-    } else {
-      drawerBody.innerHTML = `
-        <div class="guide-box">
-          <h4>Золотое правило Anthropic</h4>
-          «Покажи свой промпт коллеге с минимальным контекстом и попроси выполнить инструкцию. Если коллега запутается — модель запутается тоже.»
-        </div>
-        <div class="guide-box">
-          <h4>Почему XML-теги и иерархия работают лучше всего</h4>
-          <ul>
-            <li>Модели безошибочно отделяют инструкции от контекста и входных данных.</li>
-            <li>Вложенные ветки идеальны для <code>&lt;examples&gt; → &lt;example&gt; → &lt;input&gt;/&lt;output&gt;</code> и <code>&lt;documents&gt; → &lt;document index="1"&gt;</code>.</li>
-            <li>Используйте короткие, осмысленные имена тегов.</li>
-          </ul>
-        </div>
-        <div class="guide-box">
-          <h4>Длинный контекст и Prompt Caching</h4>
-          <ul>
-            <li><strong>Статика → в начало:</strong> роль, документы, примеры, правила.</li>
-            <li><strong>Динамика → в конец:</strong> конкретный запрос и <code>&lt;input&gt;</code> (до +30% качества и 50–90% экономии на кэше).</li>
-            <li>Для документов добавляйте <strong>заземление</strong>: «сначала процитируй источник, затем отвечай».</li>
-          </ul>
-        </div>
-        <div class="guide-box">
-          <h4>Стрелки, реверсы и переходы (Workflow)</h4>
-          <ul>
-            <li>Для агентных схем и циклов Evaluator-Optimizer используйте инструмент <strong>Связь (E / У)</strong> или кнопку <code>↗</code> на карточке.</li>
-            <li>Каждая стрелка создаёт якорный <code>id="..."</code> у цели и семантический XML-тег: <code>&lt;loop to="..." when="..."/&gt;</code> (реверс), <code>&lt;next to="..." when="..."/&gt;</code> (переход), <code>&lt;ref to="..." label="..."/&gt;</code> (сверка).</li>
-            <li>Двусторонняя синхронизация: напишите <code>&lt;loop&gt;</code> в XML справа — стрелка появится на схеме автоматически.</li>
-          </ul>
-        </div>
-        <div class="guide-box">
-          <h4>Позитивные формулировки вместо запретов</h4>
-          <ul>
-            <li>❌ «Не пиши длинные ответы» → ✅ «Ответь в 2–3 предложениях»</li>
-            <li>❌ «Не выдумывай факты» → ✅ «Если данных нет — скажи об этом явно»</li>
-            <li>❌ «Не используй пассивный залог» → ✅ «Используй активный залог»</li>
-          </ul>
-        </div>
-      `;
     }
   }
 
@@ -6697,7 +6598,7 @@
       currentXmlLines = [];
       currentXmlString = '';
       updateXmlFooterStats('', 0);
-      updateChecklistScore();
+
       setXmlSyncStatus('', 'Пусто');
       pushHistory(immediateHistory);
       return true;
@@ -6738,7 +6639,7 @@
     currentXmlLines = generateXmlLines();
     currentXmlString = currentXmlLines.map(l => l.raw).join('\n');
     updateXmlFooterStats(rawText, rawText.split('\n').length);
-    updateChecklistScore();
+
     setXmlSyncStatus('', '⇄ Синхронизировано');
     pushHistory(immediateHistory);
 
@@ -6846,7 +6747,10 @@
   }
 
   function showToast(msg) {
+    if (Array.from(toastStack.children).some(el => el.dataset.message === String(msg))) return;
+    while (toastStack.children.length >= 2) toastStack.firstElementChild.remove();
     const el = document.createElement('div');
+    el.dataset.message = String(msg);
     el.className = 'toast';
     el.innerHTML = `<span style="color:#8DB3A1;">●</span><span>${escapeHtml(msg)}</span>`;
     toastStack.appendChild(el);
@@ -6862,6 +6766,13 @@
      OPTIONS & THEME
   ===================================================================== */
   function toggleOption(key) {
+    if (key !== 'wordWrap' && !requireValidXmlDraft()) return;
+    if (key === 'wordWrap') {
+      state.options.wordWrap = !state.options.wordWrap;
+      updateOptionPills();
+      saveToStorage();
+      return;
+    }
     if (key === 'indent') {
       state.options.indent = state.options.indent === 2 ? 4 : 2;
     } else {
@@ -6907,6 +6818,7 @@
   function applyHudVisibility(hidden, { announce = false } = {}) {
     state.hudHidden = !!hidden;
     appShell.classList.toggle('hud-hidden', state.hudHidden);
+    applyPanelWidths();
     btnToggleHud.classList.toggle('btn-panel-active', state.hudHidden);
     btnToggleHud.setAttribute('aria-pressed', String(state.hudHidden));
     if (announce) {
@@ -6964,6 +6876,8 @@
   function applyOutlineVisibility(open, { save = true, focusSearch = false } = {}) {
     state.options.outlineOpen = !!open;
     outlinePane.classList.toggle('open', state.options.outlineOpen);
+    $('#outline-splitter').classList.toggle('hidden', !state.options.outlineOpen);
+    applyPanelWidths();
     btnOutline.classList.toggle('btn-panel-active', state.options.outlineOpen);
     btnOutline.setAttribute('aria-pressed', String(state.options.outlineOpen));
     if (state.options.outlineOpen) {
@@ -7046,21 +6960,30 @@
     }
     walk(activeRoot, 0);
     rebuildAll({ animate: true });
-    setTimeout(() => fitToView(true), 40);
+    pushHistory(true);
     sfx.play(maxDepth >= 99 ? 'whoosh_open' : 'whoosh_close');
     showToast(maxDepth >= 99 ? 'Все ветки развёрнуты' : `Свёрнуто до ${maxDepth}-го уровня`);
   }
 
+  let outlineMatches = [];
+  let outlineMatchIndex = -1;
+  function syncOutlineSelection() {
+    if (!state.options.outlineOpen) return;
+    outlineTree.querySelectorAll('.outline-item').forEach(row =>
+      row.classList.toggle('active', state.selectedIds.has(row.dataset.nodeId)));
+  }
   function renderOutline() {
     if (!state.options.outlineOpen) return;
     const q = (state.outlineQuery || '').trim().toLowerCase();
     outlineSearchClear.classList.toggle('visible', q.length > 0);
 
     const matchCache = new Map();
+    outlineMatches = [];
+    const selfMatches = node => q && [node.tag, node.text, node.attrs].some(v => (v || '').toLowerCase().includes(q));
     function nodeMatchesSubtree(node) {
       if (!q) return true;
       if (matchCache.has(node.id)) return matchCache.get(node.id);
-      const selfMatch = (node.tag || '').toLowerCase().includes(q) || (node.text || '').toLowerCase().includes(q);
+      const selfMatch = selfMatches(node);
       const childMatch = node.children.some(c => nodeMatchesSubtree(c));
       const res = selfMatch || childMatch;
       matchCache.set(node.id, res);
@@ -7078,6 +7001,14 @@
         + (state.selectedIds.has(node.id) ? ' active' : '')
         + (state.focusRootId === node.id ? ' focused-root' : '');
       row.style.paddingLeft = (6 + depth * 13) + 'px';
+      row.dataset.nodeId = node.id;
+      row.tabIndex = 0;
+      row.setAttribute('role', 'treeitem');
+      row.setAttribute('aria-level', String(depth + 1));
+      if (selfMatches(node)) {
+        outlineMatches.push(node.id);
+        row.classList.add('search-match');
+      }
 
       const hasKids = node.children.length > 0;
       const chev = document.createElement('button');
@@ -7133,6 +7064,12 @@
       }
 
       row.addEventListener('click', () => jumpToNode(node.id));
+      row.addEventListener('keydown', (event) => {
+        if (event.target !== row || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        jumpToNode(node.id);
+      });
       row.addEventListener('dblclick', () => { if (hasKids) focusBranch(node.id); });
 
       frag.appendChild(row);
@@ -7145,6 +7082,7 @@
     for (const c of state.root.children) buildRows(c, 0);
 
     outlineTree.innerHTML = '';
+    $('#outline-search-status').textContent = q ? 'Найдено: ' + outlineMatches.length : '';
     if (!renderedCount) {
       outlineTree.innerHTML = `<div style="padding:18px 10px; text-align:center; font-size:12px; color:var(--text-muted);">${q ? 'Ничего не найдено' : 'Нет блоков'}</div>`;
     } else {
@@ -7178,7 +7116,7 @@
   }
 
   function toggleMinimap() {
-    const currentlyVisible = minimapBox.classList.contains('visible');
+    const currentlyVisible = shouldShowMinimap();
     state.options.minimap = currentlyVisible ? 'off' : 'on';
     btnMinimapToggle.classList.toggle('active', !currentlyVisible);
     renderMinimap();
@@ -7229,11 +7167,20 @@
     }
   }
 
+  let minimapFrameId = null;
   function renderMinimap() {
+    if (minimapFrameId !== null) return;
+    minimapFrameId = requestAnimationFrame(() => {
+      minimapFrameId = null;
+      drawMinimap();
+    });
+  }
+
+  function drawMinimap() {
     const show = shouldShowMinimap();
     minimapBox.classList.toggle('visible', show);
     btnMinimapToggle.classList.toggle('active', show);
-    if (!show) return;
+    if (!show) { minimapTransform = null; return; }
 
     const w = minimapBox.clientWidth || 176;
     const h = minimapBox.clientHeight || 118;
@@ -7376,6 +7323,8 @@
     if (!minimapDragging) return;
     navigateFromMinimapEvent(e);
   });
+  minimapCanvas.addEventListener('pointercancel', () => { minimapDragging = false; });
+  minimapCanvas.addEventListener('lostpointercapture', () => { minimapDragging = false; });
   minimapCanvas.addEventListener('pointerup', (e) => {
     if (!minimapDragging) return;
     minimapDragging = false;
@@ -7393,6 +7342,7 @@
     state.options.xmlCollapsed = !!collapsed;
     xmlPane.classList.toggle('collapsed', state.options.xmlCollapsed);
     splitter.classList.toggle('hidden', state.options.xmlCollapsed);
+    applyPanelWidths();
     btnToggleXml.classList.toggle('btn-panel-active', !state.options.xmlCollapsed);
     btnToggleXml.setAttribute('aria-pressed', String(!state.options.xmlCollapsed));
     btnToggleXml.title = state.options.xmlCollapsed
@@ -7433,33 +7383,87 @@
 
   btnToggleXml.addEventListener('click', toggleXmlPanel);
 
-  splitter.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    splitter.classList.add('active');
-    xmlPane.classList.add('resizing');
-    const onMove = (ev) => {
-      const totalW = window.innerWidth;
-      const rightW = Math.min(totalW * 0.66, Math.max(320, totalW - ev.clientX));
-      xmlPane.style.width = rightW + 'px';
-    };
-    const onUp = () => {
-      splitter.classList.remove('active');
-      xmlPane.classList.remove('resizing');
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-  });
+  const outlineSplitter = $('#outline-splitter');
+  const workspace = $('.workspace');
+  function applyPanelWidths() {
+    const total = workspace.clientWidth || window.innerWidth;
+    const leftWanted = Number.isFinite(state.options.outlineWidth) ? state.options.outlineWidth : 248;
+    const rightWanted = Number.isFinite(state.options.xmlWidth) ? state.options.xmlWidth : total * 0.42;
+    const leftOpen = state.options.outlineOpen && !state.hudHidden;
+    const rightOpen = !state.options.xmlCollapsed;
+    const left = Math.max(160, Math.min(480, leftWanted, total - 280 - (rightOpen ? 300 : 0)));
+    const right = Math.max(300, Math.min(total * 0.66, rightWanted, total - 280 - (leftOpen ? left : 0)));
+    workspace.style.setProperty('--outline-width', left + 'px');
+    workspace.style.setProperty('--xml-width', right + 'px');
+    outlineSplitter.setAttribute('aria-valuenow', String(Math.round(left)));
+    splitter.setAttribute('aria-valuenow', String(Math.round(right)));
+  }
+
+  function wireSplitter(handle, pane, side) {
+    let drag = null;
+    const key = side === 'left' ? 'outlineWidth' : 'xmlWidth';
+    const min = side === 'left' ? 160 : 300;
+    function setWidth(value) {
+      const other = side === 'left'
+        ? (state.options.xmlCollapsed ? 0 : xmlPane.offsetWidth)
+        : (state.options.outlineOpen && !state.hudHidden ? outlinePane.offsetWidth : 0);
+      const max = Math.max(min, Math.min(side === 'left' ? 480 : workspace.clientWidth * 0.66, workspace.clientWidth - 280 - other));
+      state.options[key] = Math.round(Math.max(min, Math.min(max, value)));
+      applyPanelWidths();
+    }
+    function finish(e) {
+      if (!drag) return;
+      if (e && e.pointerId !== drag.id) return;
+      const id = drag.id;
+      drag = null;
+      handle.classList.remove('active', 'dragging');
+      pane.classList.remove('resizing');
+      if (handle.hasPointerCapture(id)) {
+        try { handle.releasePointerCapture(id); } catch (_) {}
+      }
+      saveToStorage();
+    }
+    handle.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      drag = { id: e.pointerId, x: e.clientX, width: pane.offsetWidth };
+      handle.classList.add('active', 'dragging');
+      pane.classList.add('resizing');
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener('pointermove', e => {
+      if (!drag || drag.id !== e.pointerId) return;
+      setWidth(drag.width + (e.clientX - drag.x) * (side === 'left' ? 1 : -1));
+    });
+    handle.addEventListener('pointerup', finish);
+    handle.addEventListener('pointercancel', finish);
+    handle.addEventListener('lostpointercapture', () => finish());
+    handle.addEventListener('dblclick', () => {
+      state.options[key] = side === 'left' ? 248 : null;
+      applyPanelWidths();
+      saveToStorage();
+    });
+    handle.addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home'].includes(e.key)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === 'Home') state.options[key] = side === 'left' ? 248 : null;
+      else setWidth(pane.offsetWidth + (e.key === 'ArrowRight' ? 1 : -1) * (side === 'left' ? 1 : -1) * (e.shiftKey ? 40 : 16));
+      applyPanelWidths();
+      saveToStorage();
+    });
+  }
+  wireSplitter(outlineSplitter, outlinePane, 'left');
+  wireSplitter(splitter, xmlPane, 'right');
 
   /* =====================================================================
      GLOBAL EVENT WIRING
   ===================================================================== */
   function rebuildAll({ animate = true, spawnParentMap = new Map(), forceEditorValue = true } = {}) {
-    state.isEditingXml = false;
-    if (forceEditorValue) {
-      xmlEditorDirty = false;
-      if (xmlSyncTimer) { clearTimeout(xmlSyncTimer); xmlSyncTimer = null; }
+    if (!xmlEditorDirty) {
+      state.isEditingXml = false;
+      if (forceEditorValue && xmlSyncTimer) { clearTimeout(xmlSyncTimer); xmlSyncTimer = null; }
+    } else {
+      forceEditorValue = false;
     }
     syncMindMapDom(spawnParentMap);
     if (state.pickingMoveTarget) {
@@ -7490,7 +7494,9 @@
 
   xmlEditorTextarea.addEventListener('focus', () => {
     state.isEditingXml = true;
-    setXmlSyncStatus('editing', '✎ Редактирование');
+    if (!xmlEditorDirty || !xmlSyncStatus.classList.contains('warn')) {
+      setXmlSyncStatus('editing', '✎ Редактирование');
+    }
   });
 
   xmlEditorTextarea.addEventListener('blur', () => {
@@ -7508,6 +7514,8 @@
       if (raw.trim() === '' || parseXmlToNodes(raw, { strict: true })) {
         const ok = syncMindMapFromXmlText(raw, { fitIfChanged: false, immediateHistory: true });
         if (ok) xmlEditorDirty = false;
+      } else {
+        setXmlSyncStatus('warn', 'Незавершённый XML — карта сохранена');
       }
     } else {
       setXmlSyncStatus('', '⇄ Синхронизировано');
@@ -7575,10 +7583,29 @@
   xmlEditorTextarea.addEventListener('keyup', syncCursorToMindMap);
 
   $('#btn-format-xml').addEventListener('click', () => {
+    if (!requireValidXmlDraft()) return;
     state.isEditingXml = false;
     renderXml({ forceEditorValue: true });
     sfx.play('snap');
     showToast('XML выровнен по структуре карты');
+  });
+
+  $('#btn-revert-xml').addEventListener('click', async () => {
+    if (!xmlEditorDirty) return;
+    const choice = await showFileConfirmDialog({
+      title: 'Восстановить XML из карты?',
+      sub: 'Несинхронизированный текст XML будет заменён последней корректной структурой.',
+      body: 'Карта и существующий файл останутся без изменений.',
+      primaryLabel: 'Восстановить XML', primaryValue: 'restore',
+      secondaryLabel: 'Продолжить редактирование', secondaryValue: 'cancel'
+    });
+    if (choice !== 'restore') return;
+    if (xmlSyncTimer) { clearTimeout(xmlSyncTimer); xmlSyncTimer = null; }
+    xmlEditorDirty = false;
+    state.isEditingXml = false;
+    renderXml({ forceEditorValue: true });
+    saveToStorage();
+    xmlEditorTextarea.focus();
   });
 
   // Multi-select HUD tool toggles, Link tool & Bulk Action Bar
@@ -7776,6 +7803,7 @@
   });
 
   $('#btn-clear').addEventListener('click', () => {
+    if (!requireValidXmlDraft()) return;
     if (!state.root.children.length && !state.links.length) return;
     flushPendingHistory({ skipDiskSync: true });
     state.root.children = [];
@@ -7812,6 +7840,7 @@
 
   outlineSearch.addEventListener('input', () => {
     state.outlineQuery = outlineSearch.value;
+    outlineMatchIndex = -1;
     renderOutline();
   });
   outlineSearch.addEventListener('keydown', (e) => {
@@ -7824,8 +7853,19 @@
         outlineSearch.blur();
       }
     } else if (e.key === 'Enter') {
-      const firstRow = outlineTree.querySelector('.outline-item');
-      if (firstRow) firstRow.click();
+      e.preventDefault();
+      if (outlineMatches.length) {
+        const step = e.shiftKey ? -1 : 1;
+        outlineMatchIndex = outlineMatchIndex < 0
+          ? (step > 0 ? 0 : outlineMatches.length - 1)
+          : (outlineMatchIndex + step + outlineMatches.length) % outlineMatches.length;
+        const id = outlineMatches[outlineMatchIndex];
+        jumpToNode(id);
+        const row = Array.from(outlineTree.querySelectorAll('.outline-item')).find(item => item.dataset.nodeId === id);
+        row?.scrollIntoView({ block: 'nearest' });
+        outlineSearch.focus();
+        $('#outline-search-status').textContent = (outlineMatchIndex + 1) + ' / ' + outlineMatches.length;
+      }
     }
   });
   outlineSearchClear.addEventListener('click', () => {
@@ -7841,29 +7881,6 @@
   $('#btn-theme').addEventListener('click', () => {
     applyTheme(state.options.theme === 'dark' ? 'light' : 'dark');
     sfx.play('tick');
-  });
-
-  // Checklist Drawer
-  const openDrawer = () => {
-    drawer.classList.add('open');
-    drawerBackdrop.classList.add('open');
-    renderDrawerContent();
-    sfx.play('whoosh_open');
-  };
-  const closeDrawer = () => {
-    if (drawer.classList.contains('open')) sfx.play('whoosh_close');
-    drawer.classList.remove('open');
-    drawerBackdrop.classList.remove('open');
-  };
-  $('#btn-checklist').addEventListener('click', openDrawer);
-  $('#btn-close-drawer').addEventListener('click', closeDrawer);
-  drawerBackdrop.addEventListener('click', closeDrawer);
-  document.querySelectorAll('.drawer-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      state.drawerTab = tab.dataset.tab;
-      document.querySelectorAll('.drawer-tab').forEach(t => t.classList.toggle('active', t === tab));
-      renderDrawerContent();
-    });
   });
 
   // Import Modal
@@ -7887,6 +7904,7 @@
     importFileInput.value = '';
   });
   $('#btn-confirm-import').addEventListener('click', () => {
+    if (xmlEditorDirty && !syncPendingXmlIfNeeded()) { closeImport(); requireValidXmlDraft(); return; }
     const parsed = parseXmlToNodes(importTextarea.value, { strict: false });
     if (!parsed || !parsed.nodes.length) {
       showToast('Не удалось распознать XML-теги. Проверьте формат.');
@@ -7967,7 +7985,10 @@
       return;
     }
     const mod = e.ctrlKey || e.metaKey;
-    const inField = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+    if (e.isComposing) return;
+    const focused = document.activeElement;
+    const inField = !!focused?.closest('input, textarea, select, [contenteditable="true"]');
+    const onControl = !!focused?.closest('button, [role="treeitem"], [role="separator"]');
 
     if (DESKTOP.isTauri && mod && !e.shiftKey && !e.altKey && matchKey(e, 'KeyN', 'n', 'т')) {
       e.preventDefault();
@@ -8004,7 +8025,7 @@
       selectAllNodes();
       return;
     }
-    if (!mod && !e.altKey && !inField && (e.key === 'Delete' || e.key === 'Backspace' || e.code === 'Delete' || e.code === 'Backspace') && state.selectedIds.size > 0) {
+    if (!mod && !e.altKey && !inField && !onControl && (e.key === 'Delete' || e.key === 'Backspace' || e.code === 'Delete' || e.code === 'Backspace') && state.selectedIds.size > 0) {
       e.preventDefault();
       if (!state.pickingMoveTarget) deleteSelectedNodes();
       return;
@@ -8020,7 +8041,7 @@
       toggleHud();
       return;
     }
-    if (!mod && !inField && state.selectedId && ((e.key === 'Tab' && !e.shiftKey && !e.altKey) || (e.key === 'Enter' && e.altKey))) {
+    if (!mod && !inField && !onControl && state.selectedId && ((e.key === 'Tab' && !e.shiftKey && !e.altKey) || (e.key === 'Enter' && e.altKey))) {
       e.preventDefault();
       addSmartChild(state.selectedId);
       return;
@@ -8092,6 +8113,9 @@
       return;
     }
     if (e.key === 'Escape' || e.code === 'Escape') {
+      cancelCanvasGesture();
+      cancelNodeDrag();
+      cancelLinkHandleDrag();
       if (fileConfirmModal.classList.contains('open')) {
         closeFileConfirm('cancel');
         return;
@@ -8103,13 +8127,13 @@
       if (dm) dm.classList.remove('open');
       closeLinkEditor();
       cancelLinking({ restoreTool: true });
-      closeDrawer();
       closeImport();
       if (!inField) clearSelection();
     }
   });
 
   window.addEventListener('resize', () => {
+    applyPanelWidths();
     scheduleLayout(false);
   });
 
@@ -8144,7 +8168,17 @@
     });
 
     void DESKTOP.onCloseRequested(async () => {
-      syncPendingXmlIfNeeded();
+      if (xmlEditorDirty && !syncPendingXmlIfNeeded()) {
+        const choice = await showFileConfirmDialog({
+          title: 'XML ещё не завершён', sub: 'Карта хранит последнюю корректную структуру',
+          body: 'Закрыть NeoMap без несинхронизированного текста XML?',
+          primaryLabel: 'Вернуться к XML', primaryValue: 'cancel',
+          secondaryLabel: 'Закрыть без черновика', secondaryValue: 'discard'
+        });
+        if (choice !== 'discard') return false;
+        xmlEditorDirty = false;
+        state.isEditingXml = false;
+      }
       flushPendingStorage({ skipDiskSync: true });
       saveToStorage({ skipDiskSync: true, immediate: true });
       if (diskWriteInFlight) {
@@ -8180,7 +8214,7 @@
   } else {
     window.addEventListener('beforeunload', (e) => {
       flushPendingStorage({ skipDiskSync: true });
-      if (fileState.saving || diskAutosaveTimer || (fileState.handle && fileState.dirty)) {
+      if (xmlEditorDirty || fileState.saving || diskAutosaveTimer || (fileState.handle && fileState.dirty)) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -8230,4 +8264,26 @@
   }
 
   init();
+  if (typeof ResizeObserver !== 'undefined') {
+    const hud = $('.canvas-hud');
+    const syncControlSizes = () => {
+      mindmapPane.style.setProperty('--hud-height', hud.offsetHeight + 'px');
+      mindmapPane.style.setProperty('--dock-height', canvasDock.offsetHeight + 'px');
+    };
+    const controlObserver = new ResizeObserver(syncControlSizes);
+    controlObserver.observe(hud);
+    controlObserver.observe(canvasDock);
+    syncControlSizes();
+    let lastSize = { width: mindmapPane.clientWidth, height: mindmapPane.clientHeight };
+    new ResizeObserver(() => {
+      const next = { width: mindmapPane.clientWidth, height: mindmapPane.clientHeight };
+      if (next.width > 0 && next.height > 0 && lastSize.width > 0 && lastSize.height > 0 &&
+          (next.width !== lastSize.width || next.height !== lastSize.height)) {
+        state.viewport.x += (next.width - lastSize.width) / 2;
+        state.viewport.y += (next.height - lastSize.height) / 2;
+        applyViewport(false);
+      }
+      lastSize = next;
+    }).observe(mindmapPane);
+  }
 })();

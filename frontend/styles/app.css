@@ -330,26 +330,6 @@ html, body {
   color: #F4F8F6 !important;
 }
 
-.badge-score {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.badge-score.high {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.badge-score.mid {
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
 /* Dropdown Menu */
 .dropdown-wrap {
   position: relative;
@@ -447,7 +427,7 @@ html, body {
 
 .mindmap-pane {
   flex: 1 1 60%;
-  min-width: 380px;
+  min-width: 0;
   position: relative;
   overflow: hidden;
   background-color: var(--bg-canvas);
@@ -1622,8 +1602,8 @@ html, body {
    RIGHT PANE — LIVE XML OUTPUT STUDIO
 ===================================================================== */
 .xml-pane {
-  width: 42%;
-  min-width: 320px;
+  width: var(--xml-width, 42%);
+  min-width: 300px;
   max-width: 68%;
   flex-shrink: 0;
   display: flex;
@@ -1964,56 +1944,6 @@ html, body {
   font-weight: 600;
 }
 
-/* =====================================================================
-   SLIDE-OVER CHECKLIST DRAWER (llm.md Inspector)
-===================================================================== */
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 17, 23, 0.34);
-  backdrop-filter: blur(3px);
-  z-index: 80;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease;
-}
-
-.drawer-backdrop.open {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.drawer {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  bottom: 12px;
-  width: min(440px, calc(100vw - 24px));
-  background: var(--bg-popover);
-  border: 1px solid var(--border-strong);
-  border-radius: 18px;
-  box-shadow: var(--shadow-lg);
-  z-index: 90;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(calc(100% + 28px));
-  transition: transform 0.28s var(--ease-out);
-  overflow: hidden;
-}
-
-.drawer.open {
-  transform: translateX(0);
-}
-
-.drawer-header {
-  padding: 15px 18px;
-  border-bottom: 1px solid var(--border-hairline);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .drawer-title {
   font-size: 15px;
   font-weight: 700;
@@ -2025,109 +1955,6 @@ html, body {
   color: var(--text-muted);
   margin-top: 2px;
 }
-
-.drawer-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 8px 18px 0;
-  border-bottom: 1px solid var(--border-hairline);
-}
-
-.drawer-tab {
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 8px 12px 10px;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.drawer-tab.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-}
-
-.drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.check-card {
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-card);
-  border-radius: 12px;
-  padding: 11px 13px;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.check-icon {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.check-icon.ok { background: var(--success-soft); color: var(--success); }
-.check-icon.warn { background: var(--warn-soft); color: var(--warn); }
-.check-icon.miss { background: var(--bg-subtle); color: var(--text-muted); }
-
-.check-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.check-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.check-desc {
-  font-size: 11.8px;
-  color: var(--text-secondary);
-  line-height: 1.45;
-  margin-top: 3px;
-}
-
-.check-action {
-  margin-top: 8px;
-}
-
-.guide-box {
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-input);
-  border-radius: 12px;
-  padding: 12px 14px;
-  font-size: 12.2px;
-  line-height: 1.55;
-  color: var(--text-secondary);
-}
-
-.guide-box h4 {
-  margin: 0 0 6px;
-  font-size: 13px;
-  color: var(--text-primary);
-}
-
-.guide-box ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
-}
-
-.guide-box li { margin-bottom: 4px; }
 
 /* =====================================================================
    MODAL (XML IMPORT)
@@ -2556,8 +2383,8 @@ html, body {
 }
 
 .outline-pane.open {
-  width: 248px;
-  min-width: 220px;
+  width: var(--outline-width, 248px);
+  min-width: 160px;
   border-right-width: 1px;
   opacity: 1;
 }
@@ -3678,7 +3505,7 @@ html, body {
 }
 
 /* Responsive fallback for narrow windows */
-@media (max-width: 920px) {
+@media (max-width: 759px) {
   .workspace { flex-direction: column; }
   .splitter { display: none; }
   .mindmap-pane { min-width: 0; flex: 1 1 56%; }
@@ -3739,4 +3566,21 @@ html, body {
   word-break: break-all;
   opacity: 0.85;
   margin-top: 2px;
+}
+.draft-revert { color: var(--warn); flex-shrink: 0; }
+.draft-revert[hidden] { display: none !important; }
+
+/* Interaction refinements */
+.app-shell.hud-hidden #outline-splitter { display: none; }
+.outline-pane.resizing { transition: none; }
+.splitter { touch-action: none; }
+.splitter:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.outline-search-status { padding: 3px 10px 0; color: var(--text-muted); font-size: 11px; }
+.outline-search-status:empty { display: none; }
+.outline-item.search-match .outline-tag { color: var(--accent); font-weight: 650; }
+.outline-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mindmap-pane.panning, .mindmap-pane.panning .mm-node, .mindmap-pane.panning .node-head { cursor: grabbing !important; }
+@media (max-width: 759px) {
+  .outline-pane.open { width: 100%; max-height: 23%; min-height: 90px; }
+  .xml-pane.collapsed { height: 0 !important; }
 }

@@ -96,12 +96,6 @@
 
         <span class="titlebar-sep" aria-hidden="true"></span>
 
-        <button class="btn btn-ghost" id="btn-checklist" title="Проверить промпт по чеклисту">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-          <span>Чеклист</span>
-          <span class="badge-score" id="score-badge">0/7</span>
-        </button>
-
         <button class="btn btn-ghost btn-icon" id="btn-sfx" title="Звуки интерфейса (SFX)" aria-label="Звуки интерфейса" aria-pressed="false">
           <svg id="icon-sfx" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
         </button>
@@ -140,7 +134,7 @@
         <div class="outline-head">
           <div class="outline-search-wrap">
             <svg class="outline-search-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input class="outline-search" id="outline-search" type="text" placeholder="Поиск блока (Ctrl+K)..." autocomplete="off" />
+            <input class="outline-search" id="outline-search" type="text" placeholder="Поиск: тег, текст, атрибуты…" autocomplete="off" />
             <button class="outline-search-clear" id="outline-search-clear" type="button" title="Очистить поиск">×</button>
           </div>
           <div class="outline-depth-bar">
@@ -153,8 +147,11 @@
             </div>
           </div>
         </div>
-        <div class="outline-tree" id="outline-tree"></div>
+        <div class="outline-search-status" id="outline-search-status" aria-live="polite"></div>
+        <div class="outline-tree" id="outline-tree" role="tree"></div>
       </aside>
+
+      <div class="splitter hidden" id="outline-splitter" role="separator" aria-orientation="vertical" aria-label="Ширина навигатора" aria-valuemin="160" aria-valuemax="480" tabindex="0" title="Ширина навигатора; двойной клик — сброс"></div>
 
       <!-- CENTER: SMOOTH MIND-MAP CANVAS -->
       <section class="mindmap-pane" id="mindmap-pane" aria-label="Холст Mind-карты">
@@ -261,7 +258,7 @@
             <button class="hud-btn" id="btn-hud-help" title="Подсказки и горячие клавиши">?</button>
             <div class="hud-help-popover" id="hud-help-popover">
               <div style="font-weight:700; color:var(--text-primary); margin-bottom:6px;">Управление картой</div>
-              <div class="hud-help-row"><span>Панорамирование</span><kbd>Тянуть фон / Alt+колесо</kbd></div>
+              <div class="hud-help-row"><span>Панорамирование</span><kbd>Тянуть фон / Space+ЛКМ / СКМ</kbd></div>
               <div class="hud-help-row"><span>Выделить рамкой</span><kbd>V</kbd> / <kbd>Shift + тянуть</kbd></div>
               <div class="hud-help-row"><span>Связь / Реверс (стрелка)</span><kbd>E</kbd> / <kbd>У</kbd></div>
               <div class="hud-help-row"><span>Скрыть / показать стрелки</span><kbd>A</kbd> / <kbd>Ф</kbd></div>
@@ -316,7 +313,7 @@
       </section>
 
       <!-- DRAGGABLE SPLITTER -->
-      <div class="splitter" id="splitter" title="Потяните, чтобы изменить ширину панелей"></div>
+      <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Ширина редактора XML" aria-valuemin="300" aria-valuemax="1600" tabindex="0" title="Ширина XML; двойной клик — сброс"></div>
 
       <!-- RIGHT: LIVE TWO-WAY XML EDITOR STUDIO -->
       <aside class="xml-pane" id="xml-pane" aria-label="Двусторонний редактор XML">
@@ -348,6 +345,7 @@
             <button class="opt-pill active" id="opt-empty" title="Показывать пустые блоки в XML">Пустые</button>
             <button class="opt-pill active" id="opt-wordwrap" title="Переносить длинные строки в редакторе">Перенос</button>
           </div>
+          <button class="opt-pill draft-revert" id="btn-revert-xml" type="button" hidden title="Восстановить последнюю корректную структуру XML">Восстановить XML</button>
           <button class="opt-pill" id="btn-format-xml" title="Выровнять отступы и пересобрать XML из mind-карты">✨ Выровнять</button>
         </div>
 
@@ -366,25 +364,6 @@
       </aside>
     </main>
   </div>
-
-  <!-- ==================== CHECKLIST DRAWER (llm.md) ==================== -->
-  <div class="drawer-backdrop" id="drawer-backdrop"></div>
-  <aside class="drawer" id="checklist-drawer" aria-label="Анализ промпта по llm.md">
-    <div class="drawer-header">
-      <div>
-        <div class="drawer-title">Анализ промпта · llm.md</div>
-        <div class="drawer-sub">Проверка структуры по практикам Anthropic, OpenAI и Google</div>
-      </div>
-      <button class="btn btn-ghost btn-icon" id="btn-close-drawer" title="Закрыть">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <div class="drawer-tabs">
-      <button class="drawer-tab active" data-tab="checks">Чеклист промпта</button>
-      <button class="drawer-tab" data-tab="guide">Шпаргалка llm.md</button>
-    </div>
-    <div class="drawer-body" id="drawer-body"></div>
-  </aside>
 
   <!-- ==================== XML IMPORT MODAL ==================== -->
   <div class="modal-backdrop" id="import-modal">

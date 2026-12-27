@@ -93,7 +93,7 @@
   /* Emil Kowalski custom easing curves */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
 }
 
 [data-theme="dark"] {
@@ -191,7 +191,7 @@ html, body {
   touch-action: manipulation;
 }
 
-input, textarea, .xml-editor-textarea, .drawer-body {
+input, textarea, .xml-editor-textarea {
   user-select: text;
   -webkit-user-select: text;
 }
@@ -209,7 +209,6 @@ input, textarea, .xml-editor-textarea, .drawer-body {
 .outline-item,
 .outline-toggle,
 .depth-btn,
-.drawer-tab,
 .sel-btn,
 .mini-btn,
 .chip-micro,
@@ -284,7 +283,6 @@ button:focus-visible,
 
 .outline-tree,
 .xml-code-scroll,
-.drawer-body,
 .dropdown-menu,
 .modal {
   overscroll-behavior: contain;
@@ -507,13 +505,6 @@ button:focus-visible,
   font-size: 11.5px;
 }
 
-.badge-score {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 5px;
-}
-
 /* Native Windows 11 Caption Buttons */
 .window-controls {
   display: inline-flex;
@@ -689,7 +680,8 @@ html:not(.is-desktop) .window-controls {
 }
 
 .splitter:hover::after,
-.splitter.dragging::after {
+.splitter.dragging::after,
+.splitter:focus-visible::after {
   opacity: 1;
   background: var(--accent);
 }
@@ -1126,19 +1118,11 @@ html:not(.is-desktop) .window-controls {
 /* =====================================================================
    MODALS, DRAWER & SONNER-STYLE TOASTS
 ===================================================================== */
-.drawer-backdrop,
 .modal-backdrop {
   background: rgba(15, 15, 15, 0.32);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   transition: opacity 180ms var(--ease-out);
-}
-
-.drawer {
-  background: var(--bg-popover);
-  border-left: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-lg);
-  transition: transform 240ms var(--ease-drawer);
 }
 
 .modal {
@@ -1175,4 +1159,49 @@ html:not(.is-desktop) .window-controls {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+#outline-splitter, #splitter { width: 9px; margin-left: -4px; margin-right: -5px; }
+.splitter::after { top: 50%; left: 3px; transform: translateY(-50%); }
+
+/* Toolbars follow the actual canvas width, not the whole window. */
+.mindmap-pane { container-type: inline-size; }
+.xml-pane { container-type: inline-size; }
+.canvas-hud { max-width: calc(100% - 24px); flex-wrap: wrap; }
+.canvas-hud > * { flex-shrink: 0; }
+.hud-help-wrap { position: static; }
+.hud-help-popover { max-width: 100%; }
+.breadcrumb-bar { top: calc(22px + var(--hud-height, 34px)); }
+.canvas-dock { width: max-content; flex-wrap: wrap; justify-content: center; }
+.dock-more-wrap { position: static; }
+.dock-more-menu { min-width: 0; width: min(300px, 100%); max-height: 48vh; overflow-y: auto; right: 0; }
+.dock-primary-menu-item, .dock-compact-label { display: none; }
+.selection-bar { bottom: calc(26px + var(--dock-height, 36px)); }
+.minimap-box { bottom: calc(26px + var(--dock-height, 36px)); }
+@container (max-width: 760px) {
+  #btn-tool-select > span, #btn-tool-link > span, #btn-fit > span { display: none; }
+  .canvas-hud .dock-sep { display: none; }
+  .canvas-hud .hud-btn { padding: 0 5px; }
+  .dock-primary-preset:not(.dock-primary-first) { display: none; }
+  .dock-primary-menu-item:not(.dock-primary-first) { display: flex; }
+  .dock-wide-label { display: none; }
+  .dock-compact-label { display: inline; }
+}
+@container (max-width: 480px) {
+  .dock-primary-preset { display: none; }
+  .dock-primary-menu-item { display: flex; }
+  .canvas-dock .dock-sep { display: none; }
+  .minimap-box { width: 124px; height: 85px; right: 8px; }
+}
+@container (max-width: 440px) {
+  .xml-actions .btn > span { display: none; }
+  .xml-actions .btn { padding: 0 6px; min-width: 29px; }
+  .xml-title-group { min-width: 0; flex: 1 1 auto; }
+  .xml-sync-status { max-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 1000px) {
+  .topbar .brand-title, .topbar .crumb-slash { display: none; }
+  #btn-templates > span { display: none; }
+  .topbar .titlebar-sep { margin: 0 1px; }
+  .titlebar-drag-spacer { min-width: 6px; }
 }
