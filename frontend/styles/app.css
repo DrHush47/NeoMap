@@ -3445,6 +3445,44 @@ html, body {
   flex-shrink: 0;
 }
 
+.file-save-format {
+  margin: 4px 6px;
+  padding: 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 9px;
+}
+.file-save-format-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 5px;
+}
+.file-save-format-options {
+  display: flex;
+  gap: 5px;
+}
+.file-save-format-btn {
+  flex: 1;
+  padding: 5px 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+}
+.file-save-format-btn:hover { background: var(--bg-subtle); }
+.file-save-format-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--c-indigo);
+  color: var(--c-indigo);
+}
+.file-save-format-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 5px;
+}
+
 .file-menu-sep {
   height: 1px;
   background: var(--border-hairline);

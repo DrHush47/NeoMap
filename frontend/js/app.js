@@ -856,6 +856,7 @@
     activeRecentId: null,
     fileName: '',
     fileKind: 'json',
+    defaultSaveKind: 'json',
     autosave: false,
     autosavePref: true,
     permission: 'none',
@@ -977,10 +978,29 @@
     return base ? `${base}.xml` : 'prompt.xml';
   }
 
+  function getSuggestedSaveName(kind) {
+    const name = fileState.fileName || '';
+    if (kind === 'xml' && /\.xml$/i.test(name)) return name;
+    if (kind === 'json' && /\.(json|neomap)$/i.test(name)) return name;
+    const base = name.replace(/(\.(neo|prompt)map)?\.json$|\.neomap$|\.(xml|txt|md)$/i, '').trim() || 'prompt';
+    return base + (kind === 'xml' ? '.xml' : '.neomap.json');
+  }
+
+  function setDefaultSaveKind(kind) {
+    if (kind !== 'xml' && kind !== 'json') return;
+    if (fileState.defaultSaveKind === kind) return;
+    fileState.defaultSaveKind = kind;
+    saveFileMeta();
+    renderFileMenu();
+    fileMenu.querySelector(`[data-save-kind="${kind}"]`)?.focus();
+    showToast(`Формат новых файлов: ${kind.toUpperCase()}`);
+  }
+
   function saveFileMeta() {
     try {
       localStorage.setItem(FILE_META_KEY, JSON.stringify({
         autosavePref: fileState.autosavePref,
+        defaultSaveKind: fileState.defaultSaveKind,
         activeFileName: fileState.fileName || '',
         activeFileKind: fileState.fileKind || 'json',
         lastSavedHash: fileState.lastSavedHash,
@@ -1943,6 +1963,14 @@
         <span class="file-menu-row-left"><span>Сохранить как...</span></span>
         <span class="file-menu-kbd">Ctrl+Shift+S</span>
       </button>
+      <div class="file-save-format">
+        <div class="file-save-format-label">Формат по умолчанию</div>
+        <div class="file-save-format-options" role="group" aria-label="Формат новых файлов и сохранения как">
+          <button type="button" class="file-save-format-btn" data-save-kind="xml" aria-pressed="${fileState.defaultSaveKind === 'xml'}" title="Чистый XML для переноса в любую модель">XML</button>
+          <button type="button" class="file-save-format-btn" data-save-kind="json" aria-pressed="${fileState.defaultSaveKind === 'json'}" title="JSON сохраняет оформление и геометрию стрелок">JSON</button>
+        </div>
+        <div class="file-save-format-hint">XML — переносимый промпт; JSON — полная карта.</div>
+      </div>
       <button class="file-menu-row" type="button" data-file-action="download-copy">
         <span class="file-menu-row-left"><span>${copyProjectLabel}</span></span>
       </button>
@@ -2237,7 +2265,7 @@
     });
   }
 
-  async function downloadFallbackProject({ asCopy = false } = {}) {
+  async function downloadFallbackProject({ asCopy = false, kind = fileState.defaultSaveKind } = {}) {
     fileMenu.classList.remove('open');
     flushPendingStorage({ skipDiskSync: true });
     flushPendingHistory({ skipDiskSync: true });
@@ -2245,11 +2273,8 @@
       showToast('Завершите закрытие XML-тега перед сохранением');
       return false;
     }
-    const useXml = !asCopy && fileState.fileKind === 'xml';
-    const rawBase = fileState.fileName || (useXml ? 'prompt.xml' : 'prompt.neomap.json');
-    const downloadName = useXml
-      ? (rawBase.toLowerCase().endsWith('.xml') ? rawBase : rawBase.replace(/(\.(neo|prompt)map)?\.json$/i, '') + '.xml')
-      : (rawBase.toLowerCase().endsWith('.json') ? rawBase : rawBase.replace(/\.(xml|txt|md)$/i, '') + '.neomap.json');
+    const useXml = !asCopy && kind === 'xml';
+    const downloadName = getSuggestedSaveName(useXml ? 'xml' : 'json');
     const body = useXml ? getExportXmlText() : serializeProjectJson();
     if (DESKTOP.isTauri) {
       try {
@@ -2259,7 +2284,8 @@
           preferXml: useXml
         });
         if (!picked) return false;
-        await DESKTOP.writeTextFile(picked.path, body);
+        const pickedKind = detectFileKind(picked.name, '', useXml ? 'xml' : 'json');
+        await DESKTOP.writeTextFile(picked.path, pickedKind === 'xml' ? getExportXmlText() : serializeProjectJson());
         fileState.lastDir = DESKTOP.parentDirOf(picked.path) || fileState.lastDir;
         void persistDesktopMeta();
         sfx.play('chime');
@@ -2282,6 +2308,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     if (!asCopy && !fileState.handle) {
       fileState.fileName = downloadName;
+      fileState.fileKind = useXml ? 'xml' : 'json';
       markFileSyncedSnapshot(fileState.fileKind, true);
       fileState.lastSavedAt = Date.now();
       fileState.dirty = false;
@@ -2293,7 +2320,7 @@
     return true;
   }
 
-  async function saveFileAsCore() {
+  async function saveFileAsCore({ preserveExistingKind = false } = {}) {
     fileMenu.classList.remove('open');
     flushPendingStorage({ skipDiskSync: true });
     flushPendingHistory({ skipDiskSync: true });
@@ -2301,12 +2328,13 @@
       showToast('Завершите закрытие XML-тега перед сохранением');
       return false;
     }
+    const kind = preserveExistingKind && fileState.fileName ? fileState.fileKind : fileState.defaultSaveKind;
     if (!canUseNativeFileApi()) {
-      return downloadFallbackProject();
+      return downloadFallbackProject({ kind });
     }
 
-    const preferXml = fileState.fileKind === 'xml' && !!fileState.fileName;
-    const suggested = fileState.fileName || (preferXml ? 'prompt.xml' : 'prompt.neomap.json');
+    const preferXml = kind === 'xml';
+    const suggested = getSuggestedSaveName(kind);
     let handle = null;
 
     if (DESKTOP.isTauri) {
@@ -2346,7 +2374,7 @@
       } catch (err) {
         if (err && err.name === 'AbortError') return false;
         // Seamless fallback to standard file download on any native picker failure (without permanently disabling native API)
-        return downloadFallbackProject();
+        return downloadFallbackProject({ kind });
       }
     }
 
@@ -2465,7 +2493,7 @@
       return false;
     }
     if (!fileState.handle || fileState.missing) {
-      return await saveFileAsCore();
+      return await saveFileAsCore({ preserveExistingKind: true });
     }
     const perm = await ensureWritePermission(fileState.handle);
     fileState.permission = perm;
@@ -2486,7 +2514,7 @@
       if (err && err.name === 'NotFoundError') {
         fileState.missing = true;
         updateFileUi();
-        return await saveFileAsCore();
+        return await saveFileAsCore({ preserveExistingKind: true });
       }
       if (err?.name === 'TimeoutError') {
         reportDiskWriteTimeout();
@@ -2511,7 +2539,7 @@
     return withFileLock(async () => {
       fileMenu.classList.remove('open');
       if (!fileState.handle || fileState.missing) {
-        return await saveFileAsCore();
+        return await saveFileAsCore({ preserveExistingKind: true });
       }
       const perm = await ensureWritePermission(fileState.handle);
       fileState.permission = perm;
@@ -2715,6 +2743,7 @@
     const myGen = fileSessionGen;
     const meta = loadFileMeta();
     fileState.autosavePref = meta.autosavePref !== false;
+    fileState.defaultSaveKind = meta.defaultSaveKind === 'xml' ? 'xml' : 'json';
     fileState.fileName = meta.activeFileName || '';
     fileState.fileKind = meta.activeFileKind || 'json';
     const legacyHash = (typeof meta.lastSavedSnapshot === 'string') ? fastContentHash(meta.lastSavedSnapshot) : null;
@@ -7722,6 +7751,11 @@
     const removeBtn = e.target.closest('[data-remove-recent]');
     if (removeBtn) {
       removeRecentFile(removeBtn.dataset.removeRecent);
+      return;
+    }
+    const formatBtn = e.target.closest('[data-save-kind]');
+    if (formatBtn) {
+      setDefaultSaveKind(formatBtn.dataset.saveKind);
       return;
     }
     const actionBtn = e.target.closest('[data-file-action]');
